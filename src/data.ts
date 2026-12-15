@@ -1,4 +1,5 @@
-export type Watch = { id: number; name: string; collection: string; category: 'Clássicos' | 'Esportivos' | 'Minimalistas' | 'Mergulho' | 'Cronógrafos' | 'Campo' | 'GMT'; design?: 'diver' | 'chrono' | 'field' | 'gmt'; price: number; tone: string; accent: string; description: string }
+export type WatchDetail = { story: string; movement: string; caseMaterial: string; strap: string; dial: string; diameter: string; glass: string; waterResistance: string; highlights: string[] }
+export type Watch = { id: number | string; slug?: string; name: string; collection: string; category: string; design?: 'diver' | 'chrono' | 'field' | 'gmt'; price: number; tone: string; accent: string; description: string; photos?: string[]; stock?: number; condition?: 'NEW' | 'USED'; shipping?: number; verifiedOriginal?: boolean; details?: WatchDetail }
 export const watches: Watch[] = [
   { id: 1, name: 'Orion Obsidian', collection: 'Coleção Nocturne', category: 'Clássicos', price: 4290, tone: 'black', accent: '#bdb09a', description: 'Precisão e presença em cada detalhe.' },
   { id: 2, name: 'Verde Intenso', collection: 'Coleção Origin', category: 'Minimalistas', price: 3690, tone: 'green', accent: '#607668', description: 'Um clássico contemporâneo de personalidade rara.' },
@@ -15,11 +16,10 @@ export const watches: Watch[] = [
   { id: 13, name: 'Meridiano Rosé', collection: 'Coleção Horizon', category: 'GMT', design: 'gmt', price: 6090, tone: 'rose', accent: '#b98780', description: 'O mundo ao alcance de um olhar elegante.' },
   { id: 14, name: 'Époque Terracota', collection: 'Coleção Héritage', category: 'Clássicos', price: 4490, tone: 'terracotta', accent: '#ac715b', description: 'Um encontro entre memória e novas perspectivas.' },
 ]
-export const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(value)
+export const money = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
 export const slugOf = (product: { name: string }) => product.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 export const watchFromPath = (pathname: string) => watches.find(watch => pathname === `/relogios/${slugOf(watch)}`) ?? null
 
-type WatchDetail = { story: string; movement: string; caseMaterial: string; strap: string; dial: string; diameter: string; glass: string; waterResistance: string; highlights: string[] }
 export const watchDetails: Record<number, WatchDetail> = {
   1: { story: 'Uma peça de presença silenciosa. O mostrador escuro encontra a caixa metálica em um desenho feito para atravessar ocasiões e estilos.', movement: 'Automático', caseMaterial: 'Aço escovado', strap: 'Couro preto', dial: 'Preto profundo', diameter: '40 mm', glass: 'Safira', waterResistance: '5 ATM', highlights: ['Contraste preciso', 'Acabamento escovado', 'Elegância sem excessos'] },
   2: { story: 'O verde profundo revela novas nuances a cada ângulo de luz. Uma interpretação contemporânea do relógio clássico, com proporções equilibradas e personalidade própria.', movement: 'Automático', caseMaterial: 'Aço escovado', strap: 'Couro verde', dial: 'Verde intenso', diameter: '40 mm', glass: 'Safira', waterResistance: '5 ATM', highlights: ['Mostrador expressivo', 'Linhas essenciais', 'Presença atemporal'] },
@@ -37,7 +37,7 @@ export const watchDetails: Record<number, WatchDetail> = {
   14: { story: 'Époque revisita as formas clássicas com um mostrador terracota que ganha vida sob a luz.', movement: 'Automático', caseMaterial: 'Aço polido', strap: 'Couro castanho', dial: 'Terracota', diameter: '38 mm', glass: 'Safira', waterResistance: '5 ATM', highlights: ['Inspiração vintage', 'Tons quentes', 'Perfil elegante'] },
 }
 
-export type Strap = { id: number; name: string; collection: string; material: 'Couro' | 'Borracha' | 'Lona' | 'Nylon' | 'Malha de aço' | 'Híbrida'; price: number; tone: string; color: string; widths: number[]; description: string; finish: string }
+export type Strap = { id: number | string; slug?: string; name: string; collection: string; material: string; price: number; tone: string; color: string; widths: number[]; description: string; finish: string; photos?: string[]; stock?: number; condition?: 'NEW' | 'USED'; shipping?: number }
 export const straps: Strap[] = [
   { id: 101, name: 'Atelier Cognac', collection: 'Linha Atelier', material: 'Couro', price: 390, tone: 'cognac', color: 'Conhaque', widths: [18, 20, 22], description: 'Couro de visual aquecido para mudar a expressão de um clássico.', finish: 'Fivela em aço polido' },
   { id: 102, name: 'Noir Suede', collection: 'Linha Atelier', material: 'Couro', price: 420, tone: 'suede', color: 'Preto', widths: [18, 20], description: 'Textura macia e elegância discreta para ocasiões especiais.', finish: 'Fivela em aço escovado' },

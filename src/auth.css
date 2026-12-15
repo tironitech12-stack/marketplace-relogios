@@ -1,0 +1,17 @@
+.auth-overlay{position:fixed;inset:0;z-index:1000;background:rgba(9,22,16,.66);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.auth-panel{position:relative;width:min(100%,470px);max-height:calc(100vh - 40px);overflow:auto;background:#f7f7f1;color:#1b3023;padding:36px;box-shadow:0 24px 80px #0004}
+.auth-close{position:absolute;right:20px;top:18px;border:0;background:none;cursor:pointer;color:inherit}
+.auth-eyebrow{font-size:11px;letter-spacing:.2em}
+.auth-panel h2{font-size:32px;font-weight:500;line-height:1.1;margin:28px 0 18px}
+.auth-panel p{line-height:1.5}
+.auth-tabs{display:flex;gap:8px;margin:20px 0}
+.auth-tabs button{flex:1;padding:12px;border:1px solid #9aaa9c;background:transparent;cursor:pointer;color:inherit}
+.auth-tabs button[aria-pressed=true]{background:#1c3c2a;color:white}
+.auth-panel form{display:grid;gap:15px}
+.auth-panel label{display:grid;gap:6px;font-size:13px}
+.auth-panel input,.auth-panel select,.auth-panel textarea{width:100%;padding:12px;border:1px solid #9aaa9c;background:white;color:#17271d;font:inherit}
+.auth-panel textarea{min-height:82px;resize:vertical}
+.auth-submit{width:100%;margin-top:8px;padding:14px;border:0;background:#1c3c2a;color:white;cursor:pointer}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-error{color:#a12828;font-size:13px;margin:0}
+.account-trigger{font-size:12px;letter-spacing:.05em;white-space:nowrap}
