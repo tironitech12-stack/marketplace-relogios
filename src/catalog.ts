@@ -1,6 +1,6 @@
 import type { Strap, Watch } from './data'
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+const apiBase = (import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
 export type Listing = {
   id: string

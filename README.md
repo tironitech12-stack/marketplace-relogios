@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-Suba também o backend em `C:\Users\vicel\marketplace-relogios-backend` na porta 3000. O Vite encaminha `/api` para essa porta. Para produção, configure `VITE_API_BASE_URL` com a URL pública do backend antes do build e inclua o domínio do frontend em `CORS_ORIGINS` no backend. Consulte `.env.example`; nenhuma chave do Supabase deve ficar neste frontend.
+Suba também o backend em `C:\Users\vicel\marketplace-relogios-backend` na porta 3000. O Vite encaminha `/api` para essa porta. Em produção, a Vercel encaminha `/api` ao backend no Render por meio de `vercel.json`. Nenhuma chave do Supabase deve ficar neste frontend.
 
 Para gerar a versão de produção: `pnpm build`. Para visualizá-la: `pnpm preview`.
 

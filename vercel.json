@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/api/:path*", "destination": "https://marketplace-relogios-backend.onrender.com/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

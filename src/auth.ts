@@ -1,4 +1,4 @@
-const base = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+const base = (import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
 
 export type User = { id: string; name: string; email: string; role: 'CUSTOMER' | 'SELLER' | 'ADMIN' }
 export type AuthResult = { accessToken: string; user: User }
