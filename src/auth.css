@@ -14,4 +14,11 @@
 .auth-submit{width:100%;margin-top:8px;padding:14px;border:0;background:#1c3c2a;color:white;cursor:pointer}
 .auth-submit:disabled{opacity:.6;cursor:wait}
 .auth-error{color:#a12828;font-size:13px;margin:0}
-.account-trigger{font-size:12px;letter-spacing:.05em;white-space:nowrap}
+.account-trigger{display:inline-flex;align-items:center;gap:10px;padding:6px 12px 6px 7px;border:1px solid #dbe3d8;border-radius:999px;background:#f2f5ee;color:#203b2a;white-space:nowrap;transition:background .2s,border-color .2s,transform .2s}
+.account-trigger:hover{background:#e5ede2;border-color:#acbfae;transform:translateY(-1px)}
+.account-trigger:focus-visible{outline:2px solid #3d6547;outline-offset:3px}
+.account-trigger-icon{width:31px;height:31px;display:grid;place-items:center;border-radius:50%;background:#23432e;color:#fff}
+.account-trigger-label{display:flex;flex-direction:column;align-items:flex-start;gap:1px;font-size:12px;font-weight:700;line-height:1.15}
+.account-trigger-label small{font-size:9px;font-weight:500;letter-spacing:.03em;color:#6a7b6c}
+.header-action-divider{height:22px;width:1px;background:#d7ded3;margin:0 3px}
+@media(max-width:1100px){.account-trigger{padding:5px;border-color:transparent;background:transparent}.account-trigger-label,.header-action-divider{display:none}}
