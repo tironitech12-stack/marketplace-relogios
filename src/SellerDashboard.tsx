@@ -1,0 +1,57 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft, CheckCircle2, Clock3, Store } from 'lucide-react'
+import { savedToken, type User } from './auth'
+import './seller.css'
+
+type Profile = { storeName: string; document: string; description: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; rejectionReason: string | null; phone: string | null; zipCode: string | null; street: string | null; streetNumber: string | null; complement: string | null; district: string | null; city: string | null; state: string | null }
+type Listing = { id: string; title: string; kind: 'WATCH' | 'STRAP'; status: string; priceCents: number; stock: number }
+const apiBase = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api'
+
+async function sellerRequest<T>(path: string, method = 'GET', body?: object): Promise<T> {
+  const response = await fetch(`${apiBase}${path}`, { method, headers: { Authorization: `Bearer ${savedToken() || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  const data: unknown = await response.json()
+  if (!response.ok) {
+    const error = data as { message?: string | string[] }
+    throw new Error(Array.isArray(error.message) ? error.message.join(' · ') : error.message || 'Não foi possível carregar os dados da loja.')
+  }
+  return data as T
+}
+
+export default function SellerDashboard({ user, onBack, onAccount }: { user: User; onBack: () => void; onAccount: () => void }) {
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [listings, setListings] = useState<Listing[]>([])
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    sellerRequest<Profile>('/sellers/me').then(async p => {
+      setProfile(p)
+      if (p.status === 'APPROVED') setListings(await sellerRequest<Listing[]>('/seller/listings'))
+    }).catch(cause => setError(cause instanceof Error ? cause.message : 'Erro ao carregar a loja.'))
+  }, [])
+  async function saveContact(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const value = (key: string) => String(fields.get(key) || '').trim()
+    const body = { phone: value('phone').replace(/\D/g, ''), zipCode: value('zipCode').replace(/\D/g, ''), street: value('street'), streetNumber: value('streetNumber'), complement: value('complement'), district: value('district'), city: value('city'), state: value('state').toUpperCase() }
+    setSaving(true); setError(''); setMessage('')
+    try { setProfile(await sellerRequest<Profile>('/sellers/me/contact', 'PUT', body)); setMessage('Dados da loja salvos com sucesso.') }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível salvar os dados.') }
+    finally { setSaving(false) }
+  }
+  const complete = !!(profile?.phone && profile.zipCode && profile.street && profile.streetNumber && profile.district && profile.city && profile.state)
+  const labels: Record<Profile['status'], string> = { PENDING: 'Aguardando aprovação', APPROVED: 'Loja aprovada', REJECTED: 'Revisão necessária' }
+  return <main className="seller-page">
+    <button className="seller-back" onClick={onBack}><ArrowLeft size={16}/> Voltar à vitrine</button>
+    <div className="seller-heading"><div><span className="seller-kicker">AUREL / ÁREA DO VENDEDOR</span><h1>Seu espaço para vender.</h1><p>Olá, {user.name}. Acompanhe sua loja e prepare seus anúncios.</p></div><button className="seller-account" onClick={onAccount}>Minha conta</button></div>
+    {error && <p className="seller-feedback seller-error" role="alert">{error}</p>}{message && <p className="seller-feedback" role="status">{message}</p>}
+    {!profile ? <p className="seller-loading">Carregando dados da loja...</p> : <>
+      <section className="seller-overview"><div className="seller-store-icon"><Store size={26}/></div><div><span>SUA LOJA</span><h2>{profile.storeName}</h2><p>{profile.description}</p></div><span className={`seller-status seller-status-${profile.status.toLowerCase()}`}>{profile.status === 'APPROVED' ? <CheckCircle2 size={16}/> : <Clock3 size={16}/>} {labels[profile.status]}</span></section>
+      {profile.rejectionReason && <p className="seller-feedback seller-error">Motivo da revisão: {profile.rejectionReason}</p>}
+      <div className="seller-grid"><section className="seller-card"><span className="seller-kicker">PRÓXIMOS PASSOS</span><h2>Prepare sua loja</h2><ol><li className="done">Conta de vendedor criada</li><li className={complete ? 'done' : ''}>Preencher contato e endereço da loja</li><li className={profile.status === 'APPROVED' ? 'done' : ''}>Aguardar aprovação da equipe AUREL</li><li>Criar anúncio e enviar fotos para análise</li></ol><p>{profile.status === 'APPROVED' ? 'Sua loja pode publicar anúncios após a análise de cada produto.' : 'A equipe AUREL precisa aprovar sua loja antes da criação de anúncios.'}</p></section>
+      <section className="seller-card"><span className="seller-kicker">IDENTIFICAÇÃO</span><h2>Dados da loja</h2><p>Documento cadastrado: {profile.document}</p><p>O contato completo é necessário para enviar anúncios à análise.</p></section></div>
+      <section className="seller-card seller-contact"><span className="seller-kicker">CONTATO DA LOJA</span><h2>Telefone e endereço</h2><form onSubmit={saveContact} key={profile.storeName}><label>Telefone com DDD<input name="phone" defaultValue={profile.phone || ''} required inputMode="tel"/></label><label>CEP<input name="zipCode" defaultValue={profile.zipCode || ''} required inputMode="numeric"/></label><label className="wide">Rua / Avenida<input name="street" defaultValue={profile.street || ''} required/></label><label>Número<input name="streetNumber" defaultValue={profile.streetNumber || ''} required/></label><label>Complemento<input name="complement" defaultValue={profile.complement || ''}/></label><label>Bairro<input name="district" defaultValue={profile.district || ''} required/></label><label>Cidade<input name="city" defaultValue={profile.city || ''} required/></label><label>UF<input name="state" defaultValue={profile.state || ''} required maxLength={2}/></label><button className="seller-save" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados da loja'}</button></form></section>
+      <section className="seller-card seller-listings"><span className="seller-kicker">CATÁLOGO</span><h2>Meus anúncios</h2>{profile.status !== 'APPROVED' ? <p>Os anúncios ficarão disponíveis quando sua loja for aprovada.</p> : listings.length ? <div className="seller-list">{listings.map(item => <div key={item.id}><strong>{item.title}</strong><span>{item.kind === 'WATCH' ? 'Relógio' : 'Pulseira'} · {item.status} · {item.stock} em estoque</span><b>{new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(item.priceCents / 100)}</b></div>)}</div> : <p>Você ainda não tem anúncios. O formulário de criação e envio de fotos é a próxima etapa do painel.</p>}</section>
+    </>}
+  </main>
+}
