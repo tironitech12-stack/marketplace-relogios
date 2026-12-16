@@ -3,7 +3,7 @@ import { ArrowLeft, CheckCircle2, Clock3, Store } from 'lucide-react'
 import { savedToken, type User } from './auth'
 import './seller.css'
 
-type Profile = { storeName: string; document: string; description: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; rejectionReason: string | null; phone: string | null; zipCode: string | null; street: string | null; streetNumber: string | null; complement: string | null; district: string | null; city: string | null; state: string | null }
+type Profile = { storeName: string; document: string; description: string; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'; rejectionReason: string | null; phone: string | null; zipCode: string | null; street: string | null; streetNumber: string | null; complement: string | null; district: string | null; city: string | null; state: string | null }
 type Listing = { id: string; title: string; kind: 'WATCH' | 'STRAP'; status: string; priceCents: number; stock: number }
 const apiBase = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api'
 
@@ -40,7 +40,7 @@ export default function SellerDashboard({ user, onBack, onAccount }: { user: Use
     finally { setSaving(false) }
   }
   const complete = !!(profile?.phone && profile.zipCode && profile.street && profile.streetNumber && profile.district && profile.city && profile.state)
-  const labels: Record<Profile['status'], string> = { PENDING: 'Aguardando aprovação', APPROVED: 'Loja aprovada', REJECTED: 'Revisão necessária' }
+  const labels: Record<Profile['status'], string> = { PENDING: 'Aguardando aprovação', APPROVED: 'Loja aprovada', REJECTED: 'Revisão necessária', SUSPENDED: 'Loja suspensa' }
   return <main className="seller-page">
     <button className="seller-back" onClick={onBack}><ArrowLeft size={16}/> Voltar à vitrine</button>
     <div className="seller-heading"><div><span className="seller-kicker">AUREL / ÁREA DO VENDEDOR</span><h1>Seu espaço para vender.</h1><p>Olá, {user.name}. Acompanhe sua loja e prepare seus anúncios.</p></div><button className="seller-account" onClick={onAccount}>Minha conta</button></div>
