@@ -1,0 +1,34 @@
+.ac-charts { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; margin: 17px 0; }
+.ac-chart-card { position: relative; min-width: 0; overflow: hidden; padding: 23px; border: 1px solid #d9e5df; border-radius: 17px; background: #fff; box-shadow: 0 8px 24px #2546380a; }
+.ac-chart-head { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.ac-chart-head span { font-size: 10px; letter-spacing: .17em; font-weight: 800; color: #5b987a; }
+.ac-chart-head h2 { margin: 7px 0 0; font-size: 19px; color: #1a3f37; }
+.ac-chart-head>small { padding: 7px 10px; border-radius: 20px; white-space: nowrap; background: #eaf4ec; color: #35684d; font-size: 11px; font-weight: 700; }
+.ac-chart-card>p { color: #73867a; font-size: 12px; line-height: 1.5; margin: 9px 0 18px; }
+.ac-bar-chart { display: flex; height: 210px; gap: clamp(8px, 2vw, 23px); padding: 6px 0 0; border-bottom: 1px solid #dce8df; }
+.ac-bar-slot { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; justify-content: end; gap: 5px; }
+.ac-bar-value { color: #4c6b5c; font-size: 10px; white-space: nowrap; }
+.ac-bar-track { display: flex; width: min(48px, 100%); height: 155px; align-items: end; padding: 0 5px; border-radius: 9px 9px 0 0; background: linear-gradient(180deg, #f7fbf8, #eaf4ec); }
+.ac-bar { width: 100%; min-height: 3px; border-radius: 7px 7px 0 0; background: linear-gradient(180deg, #5ec8a2, #267d6f); box-shadow: 0 -4px 18px #48b68d50; transform-origin: bottom; animation: ac-bar-grow .85s cubic-bezier(.2,.8,.2,1) both; }
+.ac-bar-slot:nth-child(2) .ac-bar { background: linear-gradient(180deg, #75bde2, #547ea9); }
+.ac-bar-slot:nth-child(3) .ac-bar { background: linear-gradient(180deg, #bba8e9, #7967b1); }
+.ac-bar-slot:nth-child(4) .ac-bar { background: linear-gradient(180deg, #f5c374, #c88b51); }
+.ac-bar-slot:nth-child(5) .ac-bar { background: linear-gradient(180deg, #e9a0bd, #b86d91); }
+.ac-bar-label { color: #597565; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+.ac-bar-slot:hover .ac-bar { filter: brightness(1.11); }
+.ac-chart-empty { position: absolute; left: 50%; top: 51%; width: min(80%, 330px); padding: 12px; transform: translate(-50%, -50%); border: 1px solid #e1eee5; border-radius: 10px; background: #ffffffdf; color: #536f5c; font-size: 12px; text-align: center; box-shadow: 0 8px 25px #244e3812; }
+.ac-donut-layout { display: flex; align-items: center; justify-content: space-around; gap: 20px; min-height: 210px; }
+.ac-donut { display: grid; flex: 0 0 150px; width: 150px; height: 150px; place-items: center; border-radius: 50%; box-shadow: 0 12px 30px #375d5825; animation: ac-donut-enter 1s cubic-bezier(.2,.8,.2,1) both; transition: transform .3s; }
+.ac-donut:hover { transform: rotate(8deg) scale(1.04); }
+.ac-donut>div { display: grid; align-content: center; justify-items: center; width: 105px; height: 105px; border-radius: 50%; background: white; color: #1d453b; box-shadow: inset 0 0 14px #d4e4db; }
+.ac-donut strong { font-size: 30px; line-height: 1; }
+.ac-donut small { margin-top: 7px; color: #768c7e; font-size: 11px; }
+.ac-legend { display: grid; gap: 12px; flex: 1; max-width: 190px; }
+.ac-legend>div { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; color: #4d6659; font-size: 11px; }
+.ac-legend i { width: 8px; height: 8px; border-radius: 50%; }
+.ac-legend strong { color: #244c3e; }
+@keyframes ac-bar-grow { from { transform: scaleY(.02); opacity: .4; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes ac-donut-enter { from { opacity: 0; scale: .7; rotate: -90deg; } to { opacity: 1; scale: 1; rotate: 0deg; } }
+@media(max-width:1100px) { .ac-charts { grid-template-columns: 1fr; } }
+@media(max-width:540px) { .ac-chart-card { padding: 17px; } .ac-bar-chart { gap: 5px; } .ac-bar-value { font-size: 9px; } .ac-donut-layout { flex-direction: column; } .ac-legend { width: 100%; max-width: none; grid-template-columns: 1fr 1fr; } }
+@media(prefers-reduced-motion:reduce) { .ac-bar, .ac-donut { animation: none; transition: none; } }
