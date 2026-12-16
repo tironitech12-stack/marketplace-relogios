@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react'
 import { ArrowDown, ArrowLeft, ArrowRight, Check, Heart, Menu, Minus, Plus, RotateCcw, Search, ShoppingBag, SlidersHorizontal, Sparkles, UserRound, X } from 'lucide-react'
 import WatchVisual from './WatchVisual'
+import IntroOpening from './IntroOpening'
 import MotionEditorial from './MotionEditorial'
 import ProductPage from './ProductPage'
 import StrapCatalog from './StrapCatalog'
@@ -22,7 +23,7 @@ const isStrap = (product: Watch | Strap): product is Strap => 'material' in prod
 function App() {
   const storyRef = useRef<HTMLElement>(null)
   const reducedMotion = false
-  const [intro, setIntro] = useState(() => window.location.pathname === '/')
+  const [intro, setIntro] = useState(() => window.location.pathname === '/' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const { scrollYProgress } = useScroll()
   const { scrollYProgress: storyProgress } = useScroll({ target: storyRef, offset: ['start end', 'end start'] })
   const heroDrift = useTransform(scrollYProgress, [0, .16], [0, -110])
@@ -77,7 +78,7 @@ function App() {
   const openAdminDashboard = () => { window.history.pushState({}, '', '/admin'); setPath('/admin'); setStrapsListing(false); window.scrollTo(0, 0) }
   const scrollTo = (id: string) => { setMenuOpen(false); if (path !== '/') { goHome(id); return } document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }
   return <>
-    <AnimatePresence>{intro && <motion.div className="intro-screen" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: .75, ease: 'easeInOut' } }} aria-label="Apresentação DialHarbor"><div className="intro-ring intro-ring-one"/><div className="intro-ring intro-ring-two"/><motion.div className="intro-watch" initial={{ opacity: 0, scale: .52, rotateY: -180, rotateZ: -24 }} animate={{ opacity: 1, scale: 1, rotateY: 360, rotateZ: -14 }} transition={{ duration: 2.25, ease: [ .2, .65, .16, 1 ] }}><WatchVisual watch={watches[1]} large/></motion.div><motion.div className="intro-wordmark" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .55, duration: .8 }}>DialHarbor<span>✦</span><small>O TEMPO EM SUA MELHOR FORMA</small></motion.div><div className="intro-bottom"><span>UMA NOVA PERSPECTIVA SOBRE O TEMPO</span></div><div className="intro-progress"/></motion.div>}</AnimatePresence>
+    <AnimatePresence>{intro && <IntroOpening onSkip={() => setIntro(false)} />}</AnimatePresence>
     {!reducedMotion && <motion.div className="scroll-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true"/>}
     <div className="announcement">Uma curadoria de relógios e pulseiras para todos os momentos <span>↗</span>{user?.role === 'ADMIN' && <button onClick={openAdminDashboard} style={{ marginLeft: 16, textDecoration: 'underline', color: 'inherit' }}>Painel administrativo</button>}</div>
     <header className="header"><button className="mobile-menu icon-button" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}><Menu size={22}/></button><button className="brand" onClick={() => (path !== '/' || strapsListing) ? goHome('top') : window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="DialHarbor — ir para a página inicial"><img src="/dialharbor-logo.png" alt="" className="brand-logo" /><span className="sr-only">DialHarbor</span></button><nav className="nav-links" aria-label="Navegação principal"><button onClick={() => scrollTo('colecao')}>Relógios</button><button onClick={goStraps}>Pulseiras</button><button onClick={() => scrollTo('editorial')}>Em movimento</button><button onClick={() => scrollTo('manifesto')}>Nossa essência</button><button onClick={() => scrollTo('experiencia')}>Experiência DialHarbor</button></nav><div className="header-actions">{user?.role === 'SELLER' && <button className="seller-header-link" onClick={openSellerDashboard}>Painel do vendedor</button>}<button className="account-trigger" onClick={() => setAccountOpen(true)} aria-label={user ? `Abrir conta de ${user.name}` : 'Entrar ou criar conta'}><span className="account-trigger-icon"><UserRound size={17} strokeWidth={1.8}/></span><span className="account-trigger-label">{user ? user.name.split(' ')[0] : 'Minha conta'}<small>{user ? 'Ver perfil' : 'Entrar ou cadastrar'}</small></span></button><span className="header-action-divider" aria-hidden="true"/><button className="icon-button search-trigger" aria-label="Buscar relógios" onClick={() => setSearchOpen(v => !v)}><Search size={20}/></button><button className="icon-button" aria-label={`Abrir sacola com ${cartCount} itens`} onClick={() => setCartOpen(true)}><ShoppingBag size={20}/>{cartCount > 0 && <span className="bag-count">{cartCount}</span>}</button></div></header>

@@ -1,0 +1,10 @@
+.intro-screen.intro-lightfall-screen{background:radial-gradient(circle at 50% 42%,#244d31 0%,#0b2519 44%,#06170e 100%)}
+.intro-lightfall-screen::before{z-index:1;opacity:.35}
+.intro-lightfall-screen .intro-lightfall{position:absolute;inset:0;z-index:0;opacity:.85;mix-blend-mode:screen}
+.intro-lightfall-screen .intro-logo{position:relative;z-index:2;display:block;width:clamp(280px,40vw,430px);max-width:84vw;max-height:76svh;object-fit:contain;filter:drop-shadow(0 18px 35px #020f09a8)}
+.intro-lightfall-screen .intro-bottom{z-index:2}
+.intro-lightfall-screen .intro-progress{z-index:3}
+.intro-skip{margin-left:auto;padding:8px 0;border:0;background:transparent;color:#d8eddb;font:600 10px 'DM Sans',sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.intro-skip:hover,.intro-skip:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:5px}
+@media(max-width:720px){.intro-lightfall-screen .intro-logo{width:min(78vw,360px);max-height:72svh}.intro-lightfall-screen .intro-bottom>span{display:block;font-size:7px;letter-spacing:.09em}}
+@media(prefers-reduced-motion:reduce){.intro-lightfall-screen .intro-lightfall{display:none}.intro-lightfall-screen .intro-logo{animation:none}}
