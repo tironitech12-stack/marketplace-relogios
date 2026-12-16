@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, CheckCircle2, Clock3, Store } from 'lucide-react'
 import { savedToken, type User } from './auth'
+import SellerListingsManager from './SellerListingsManager'
 import './seller.css'
 
 type Profile = { storeName: string; document: string; description: string; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'; rejectionReason: string | null; phone: string | null; zipCode: string | null; street: string | null; streetNumber: string | null; complement: string | null; district: string | null; city: string | null; state: string | null }
-type Listing = { id: string; title: string; kind: 'WATCH' | 'STRAP'; status: string; priceCents: number; stock: number }
 const apiBase = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api'
 
 async function sellerRequest<T>(path: string, method = 'GET', body?: object): Promise<T> {
@@ -19,14 +19,12 @@ async function sellerRequest<T>(path: string, method = 'GET', body?: object): Pr
 
 export default function SellerDashboard({ user, onBack, onAccount }: { user: User; onBack: () => void; onAccount: () => void }) {
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [listings, setListings] = useState<Listing[]>([])
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   useEffect(() => {
     sellerRequest<Profile>('/sellers/me').then(async p => {
       setProfile(p)
-      if (p.status === 'APPROVED') setListings(await sellerRequest<Listing[]>('/seller/listings'))
     }).catch(cause => setError(cause instanceof Error ? cause.message : 'Erro ao carregar a loja.'))
   }, [])
   async function saveContact(event: FormEvent<HTMLFormElement>) {
@@ -51,7 +49,7 @@ export default function SellerDashboard({ user, onBack, onAccount }: { user: Use
       <div className="seller-grid"><section className="seller-card"><span className="seller-kicker">PRÓXIMOS PASSOS</span><h2>Prepare sua loja</h2><ol><li className="done">Conta de vendedor criada</li><li className={complete ? 'done' : ''}>Preencher contato e endereço da loja</li><li className={profile.status === 'APPROVED' ? 'done' : ''}>Aguardar aprovação da equipe AUREL</li><li>Criar anúncio e enviar fotos para análise</li></ol><p>{profile.status === 'APPROVED' ? 'Sua loja pode publicar anúncios após a análise de cada produto.' : 'A equipe AUREL precisa aprovar sua loja antes da criação de anúncios.'}</p></section>
       <section className="seller-card"><span className="seller-kicker">IDENTIFICAÇÃO</span><h2>Dados da loja</h2><p>Documento cadastrado: {profile.document}</p><p>O contato completo é necessário para enviar anúncios à análise.</p></section></div>
       <section className="seller-card seller-contact"><span className="seller-kicker">CONTATO DA LOJA</span><h2>Telefone e endereço</h2><form onSubmit={saveContact} key={profile.storeName}><label>Telefone com DDD<input name="phone" defaultValue={profile.phone || ''} required inputMode="tel"/></label><label>CEP<input name="zipCode" defaultValue={profile.zipCode || ''} required inputMode="numeric"/></label><label className="wide">Rua / Avenida<input name="street" defaultValue={profile.street || ''} required/></label><label>Número<input name="streetNumber" defaultValue={profile.streetNumber || ''} required/></label><label>Complemento<input name="complement" defaultValue={profile.complement || ''}/></label><label>Bairro<input name="district" defaultValue={profile.district || ''} required/></label><label>Cidade<input name="city" defaultValue={profile.city || ''} required/></label><label>UF<input name="state" defaultValue={profile.state || ''} required maxLength={2}/></label><button className="seller-save" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados da loja'}</button></form></section>
-      <section className="seller-card seller-listings"><span className="seller-kicker">CATÁLOGO</span><h2>Meus anúncios</h2>{profile.status !== 'APPROVED' ? <p>Os anúncios ficarão disponíveis quando sua loja for aprovada.</p> : listings.length ? <div className="seller-list">{listings.map(item => <div key={item.id}><strong>{item.title}</strong><span>{item.kind === 'WATCH' ? 'Relógio' : 'Pulseira'} · {item.status} · {item.stock} em estoque</span><b>{new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(item.priceCents / 100)}</b></div>)}</div> : <p>Você ainda não tem anúncios. O formulário de criação e envio de fotos é a próxima etapa do painel.</p>}</section>
+      {profile.status === 'APPROVED' ? <SellerListingsManager contactComplete={complete} /> : <section className="seller-card seller-listings"><span className="seller-kicker">CATÁLOGO</span><h2>Meus anúncios</h2><p>{profile.status === 'SUSPENDED' ? 'Sua loja está suspensa. Os anúncios ficam indisponíveis até a reativação.' : 'Os anúncios ficarão disponíveis quando sua loja for aprovada.'}</p></section>}
     </>}
   </main>
 }
