@@ -10,7 +10,7 @@ export default function WatchVisual({ watch, large = false }: { watch: Watch; la
     <div className="watch-tilt" style={{ '--rx': `${-point.y * 16}deg`, '--ry': `${point.x * 19}deg`, '--accent': watch.accent } as CSSProperties}>
       <div className="watch-strap strap-top"/><div className="watch-strap strap-bottom"/>
       <div className="watch-crown"/><div className="watch-body"><div className="watch-bezel"><div className="watch-dial">
-        <div className="dial-text">AUREL<span>{watch.design === 'diver' ? 'OCEANO' : watch.design === 'gmt' ? 'HORIZON GMT' : watch.design === 'chrono' ? 'CHRONOGRAPH' : 'CHRONOMÈTRE'}</span></div>
+        <div className="dial-text">DialHarbor<span>{watch.design === 'diver' ? 'OCEANO' : watch.design === 'gmt' ? 'HORIZON GMT' : watch.design === 'chrono' ? 'CHRONOGRAPH' : 'CHRONOMÈTRE'}</span></div>
         {[...Array(12)].map((_, i) => <i key={i} className="hour-mark" style={{ transform: `translate(-50%, -50%) rotate(${i * 30}deg) translateY(-${large ? 103 : 68}px)` }} />)}
         {watch.design === 'chrono' && <div className="dial-subdials"><span/><span/><span/></div>}
         {watch.design === 'field' && <div className="dial-field-ring">{[12,3,6,9].map(n => <span key={n}>{n}</span>)}</div>}

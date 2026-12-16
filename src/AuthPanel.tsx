@@ -27,9 +27,9 @@ export default function AuthPanel({ user, onClose, onAuthenticated, onLogout }: 
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível acessar sua conta.') }
     finally { setBusy(false) }
   }
-  return <div className="auth-overlay" onMouseDown={onClose}><section className="auth-panel" role="dialog" aria-modal="true" aria-label="Conta AUREL" onMouseDown={event => event.stopPropagation()}>
+  return <div className="auth-overlay" onMouseDown={onClose}><section className="auth-panel" role="dialog" aria-modal="true" aria-label="Conta DialHarbor" onMouseDown={event => event.stopPropagation()}>
     <button className="auth-close" onClick={onClose} aria-label="Fechar"><X size={21}/></button>
-    <span className="auth-eyebrow">AUREL ✦ SUA CONTA</span>
+    <span className="auth-eyebrow">DialHarbor ✦ SUA CONTA</span>
     {user ? <><h2>Olá, {user.name}.</h2><p>{user.email}</p>{user.role === 'SELLER' && <p>Sua loja precisa de aprovação antes de publicar anúncios.</p>}<button className="auth-submit" onClick={onLogout}>Sair da conta</button></> : <>
       <h2>{mode === 'login' ? 'Bem-vindo de volta.' : 'Comece por aqui.'}</h2>
       <div className="auth-tabs"><button aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setError('') }}>Entrar</button><button aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError('') }}>Criar conta</button></div>

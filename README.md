@@ -1,6 +1,6 @@
-# AUREL — marketplace de relógios
+# DialHarbor — marketplace de relógios
 
-Frontend do marketplace AUREL em React, TypeScript, Vite e Motion. A vitrine de relógios e pulseiras consulta os anúncios ativos da API; `src/data.ts` continua apenas como arte demonstrativa nas cenas editoriais.
+Frontend do marketplace DialHarbor em React, TypeScript, Vite e Motion. A vitrine de relógios e pulseiras consulta os anúncios ativos da API; `src/data.ts` continua apenas como arte demonstrativa nas cenas editoriais.
 
 ## Executar
 
@@ -17,7 +17,7 @@ Para gerar a versão de produção: `pnpm build`. Para visualizá-la: `pnpm prev
 
 - Vitrine responsiva com abertura cinematográfica: relógio dimensional girando, saída automática e opção de rever a cena na primeira tela.
 - Cena com relógio e textos que mudam conforme a rolagem, movimento de profundidade no destaque, barra de progresso, revelação da coleção e reflexos discretos nos cartões. As animações respeitam `prefers-reduced-motion`.
-- Galeria editorial "AUREL in Motion" com três ensaios visuais, troca automática com pausa, seleção manual e acesso à coleção. A composição usa a linguagem de destaque editorial e vitrines curtas observada no Motionographer como referência, sem reproduzir seu layout, marca ou conteúdo.
+- Galeria editorial "DialHarbor in Motion" com três ensaios visuais, troca automática com pausa, seleção manual e acesso à coleção. A composição usa a linguagem de destaque editorial e vitrines curtas observada no Motionographer como referência, sem reproduzir seu layout, marca ou conteúdo.
 - Cada relógio agora abre uma página completa em `/relogios/<nome>`, com três ângulos visuais, história, especificações, seleção de quantidade, sacola e peças relacionadas. O link funciona mesmo após atualizar a página; os dados técnicos e os preços ainda são demonstrativos.
 - A coleção consulta `/listings?kind=WATCH`, mostra preços, estoque e fotos públicas reais. As cenas animadas continuam usando modelos demonstrativos e não representam anúncios à venda.
 - A aba `/pulseiras` consulta `/listings?kind=STRAP`, mostra fotos reais e filtra os anúncios por material e largura. Há página individual e guia básico de encaixe.
@@ -31,7 +31,7 @@ Para gerar a versão de produção: `pnpm build`. Para visualizá-la: `pnpm prev
 
 O plano de contas, lojas, permissões, serviços, compras com vários vendedores e etapas de implementação está em [docs/arquitetura-marketplace.md](docs/arquitetura-marketplace.md). É uma proposta de arquitetura; os serviços e o checkout real ainda não foram implementados.
 
-Os ZIPs de Potala foram consultados apenas para entender a divisão de responsabilidades. Nenhum código ou interface do Potala foi copiado. A integração pública do catálogo já usa a API do backend AUREL. Identidade, sacola persistente, pedidos e pagamentos continuam para etapas futuras. Valores, estoque, frete e disponibilidade devem ser confirmados pelo backend antes de qualquer compra.
+Os ZIPs de Potala foram consultados apenas para entender a divisão de responsabilidades. Nenhum código ou interface do Potala foi copiado. A integração pública do catálogo já usa a API do backend DialHarbor. Identidade, sacola persistente, pedidos e pagamentos continuam para etapas futuras. Valores, estoque, frete e disponibilidade devem ser confirmados pelo backend antes de qualquer compra.
 
 ## Arte
 

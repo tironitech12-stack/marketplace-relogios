@@ -176,3 +176,4 @@
 @media(prefers-reduced-motion:reduce) {
   .ac-shell *, .ac-shell *::before, .ac-shell *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+.ac-brand{font-size:20px;letter-spacing:.08em}

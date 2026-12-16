@@ -1,4 +1,4 @@
-# AUREL: proposta de arquitetura do marketplace
+# DialHarbor: proposta de arquitetura do marketplace
 
 Estado: proposta para a próxima etapa. Os serviços, cadastros, pagamentos e painéis descritos aqui ainda não estão implementados no frontend.
 
@@ -19,7 +19,7 @@ Toda conta autenticada pode comprar. A opção **Quero vender** inicia a abertur
 
 O cadastro da loja terá estados `DRAFT → SUBMITTED → UNDER_REVIEW → ACTIVE`. A análise pode resultar em `REJECTED`, com motivo e possibilidade de reenvio, ou em `SUSPENDED` após a ativação. O vendedor não publica anúncios antes de `ACTIVE`. O admin não edita valores financeiros sem registrar autoria e justificativa.
 
-O Mercado Livre permite começar com uma conta e validar a identidade para vender; também oferece uma página de marca para vendedores. Para a AUREL, a **loja será parte obrigatória do cadastro de vendedor**, uma decisão de produto nossa, não uma cópia do fluxo do Mercado Livre. A Amazon Brasil também usa verificação de documentação no cadastro de vendedores.
+O Mercado Livre permite começar com uma conta e validar a identidade para vender; também oferece uma página de marca para vendedores. Para a DialHarbor, a **loja será parte obrigatória do cadastro de vendedor**, uma decisão de produto nossa, não uma cópia do fluxo do Mercado Livre. A Amazon Brasil também usa verificação de documentação no cadastro de vendedores.
 
 ## Repositórios e responsabilidades
 
@@ -28,15 +28,15 @@ Cada serviço terá pasta, repositório, pipeline e propriedade de dados própri
 | Repositório proposto | Responsabilidade e dados que possui |
 | --- | --- |
 | `marketplace-relogios` | Vitrine React atual; depois, `/conta`, `/vender` e `/admin` com interfaces específicas e autorização na API. |
-| `aurel-api-gateway` | Roteamento, limites de requisição, autenticação de borda e composição pontual de respostas. Sem regras financeiras ou tabelas de outros domínios. |
-| `aurel-identity-service` | Usuário único, credenciais, verificação de email, sessões, recuperação de senha, permissões globais e endereços do comprador. |
-| `aurel-sellers-service` | Loja, responsáveis e colaboradores, dados/documentos do cadastro, aprovação, suspensão, perfil público e vínculos de usuário com loja. |
-| `aurel-catalog-service` | Categorias, anúncios, imagens, relógios, pulseiras, atributos, variantes/SKUs, preços publicados e estoque. Só loja ativa publica. |
-| `aurel-orders-service` | Sacola persistente, pedido do comprador, subpedidos por loja, itens com preço congelado, estados, devoluções e avaliações. |
-| `aurel-payments-service` | Integração com provedor, autorização/captura, webhooks, repasses/comissões, reembolsos e conciliação. Nenhuma credencial ou token de pagamento no frontend. |
-| `aurel-notifications-service` | Email e notificações de cadastro, aprovação, pagamento, pedido e entrega, com retentativas. |
+| `dialharbor-api-gateway` | Roteamento, limites de requisição, autenticação de borda e composição pontual de respostas. Sem regras financeiras ou tabelas de outros domínios. |
+| `dialharbor-identity-service` | Usuário único, credenciais, verificação de email, sessões, recuperação de senha, permissões globais e endereços do comprador. |
+| `dialharbor-sellers-service` | Loja, responsáveis e colaboradores, dados/documentos do cadastro, aprovação, suspensão, perfil público e vínculos de usuário com loja. |
+| `dialharbor-catalog-service` | Categorias, anúncios, imagens, relógios, pulseiras, atributos, variantes/SKUs, preços publicados e estoque. Só loja ativa publica. |
+| `dialharbor-orders-service` | Sacola persistente, pedido do comprador, subpedidos por loja, itens com preço congelado, estados, devoluções e avaliações. |
+| `dialharbor-payments-service` | Integração com provedor, autorização/captura, webhooks, repasses/comissões, reembolsos e conciliação. Nenhuma credencial ou token de pagamento no frontend. |
+| `dialharbor-notifications-service` | Email e notificações de cadastro, aprovação, pagamento, pedido e entrega, com retentativas. |
 
-Envios e frete podem começar como módulo com contrato bem definido em pedidos. Um `aurel-shipping-service` separado só se justifica quando houver integração e operação de logística suficientes para ter ciclo de vida próprio. O painel de admin pode ser separado em `aurel-admin-frontend` antes de produção se a equipe ou a política de acesso exigir implantação isolada.
+Envios e frete podem começar como módulo com contrato bem definido em pedidos. Um `dialharbor-shipping-service` separado só se justifica quando houver integração e operação de logística suficientes para ter ciclo de vida próprio. O painel de admin pode ser separado em `dialharbor-admin-frontend` antes de produção se a equipe ou a política de acesso exigir implantação isolada.
 
 Os serviços não devem consultar ou alterar tabelas uns dos outros. Para o início, bancos lógicos ou schemas separados numa instância PostgreSQL reduzem custo; a separação de dados e permissões já deve permitir migrar para instâncias próprias. APIs versionadas atendem consultas síncronas; eventos como `StoreApproved`, `ProductPublished`, `OrderPlaced`, `PaymentConfirmed` e `InventoryReleased` alimentam trabalhos assíncronos. Outbox, consumidores idempotentes, retentativas e reconciliação evitam perda ou duplicação de mudanças.
 
@@ -48,11 +48,11 @@ Uma sacola pode exibir produtos de lojas diferentes. No servidor, a compra gera 
 
 ## O que aproveitar dos ZIPs Potala
 
-Os ZIPs mostram uma divisão inicial útil: gateway, identidade, vendedores, catálogo e pedidos com NestJS, Prisma e PostgreSQL. A AUREL pode usar essa **organização como referência**, sem copiar regras de negócio ou interface. Adaptações necessárias:
+Os ZIPs mostram uma divisão inicial útil: gateway, identidade, vendedores, catálogo e pedidos com NestJS, Prisma e PostgreSQL. A DialHarbor pode usar essa **organização como referência**, sem copiar regras de negócio ou interface. Adaptações necessárias:
 
-1. O cadastro `/auth/seller/register` do Potala cria usuário vendedor e loja em uma operação acoplada. Na AUREL, criar conta e solicitar loja são passos separados; o mesmo usuário pode virar vendedor depois, sem outra conta.
+1. O cadastro `/auth/seller/register` do Potala cria usuário vendedor e loja em uma operação acoplada. Na DialHarbor, criar conta e solicitar loja são passos separados; o mesmo usuário pode virar vendedor depois, sem outra conta.
 2. O modelo de `UserRole` do Potala permite papéis acumuláveis; manter a capacidade de comprador ao ativar `SELLER`. As rotas de compra não devem exigir exclusivamente `CUSTOMER` se isso impedir um vendedor de comprar.
-3. O serviço de vendedores já tem estados de aprovação, rejeição e suspensão. Acrescentar formulário completo, documentos privados, reenvio e auditoria para a jornada da AUREL.
+3. O serviço de vendedores já tem estados de aprovação, rejeição e suspensão. Acrescentar formulário completo, documentos privados, reenvio e auditoria para a jornada da DialHarbor.
 4. O catálogo precisa de consulta pública, filtros, imagens e gestão completa de anúncios, além de variantes adequadas a relógios e pulseiras (por exemplo, pulseiras de 18, 20 e 22 mm como SKUs separados).
 5. O serviço de pedidos do Potala usa pagamento mock e deixa frete, comissão, idempotência, webhooks e conciliação pendentes. Não habilitar checkout real até que esses fluxos existam e sejam testados.
 
