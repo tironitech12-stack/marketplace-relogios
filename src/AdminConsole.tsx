@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Boxes, ClipboardList, LayoutDashboard, Search, Store, Truck, Wallet } from 'lucide-react'
 import { savedToken, type User } from './auth'
 import './admin-console.css'
+import './admin-polish.css'
 
 type Seller = { id: string; storeName: string; document: string; description: string; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'; rejectionReason: string | null; phone: string | null; city: string | null; state: string | null; user: { name: string; email: string } }
 type Listing = { id: string; title: string; kind: string; status: string; priceCents: number; seller: { storeName: string } }
