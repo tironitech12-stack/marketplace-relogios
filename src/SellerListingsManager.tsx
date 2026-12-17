@@ -13,7 +13,9 @@ const base = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL |
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const statusLabel: Record<string, string> = { DRAFT: 'Rascunho', IN_REVIEW: 'Em análise', ACTIVE: 'Publicado', REJECTED: 'Ajustes necessários', SUSPENDED: 'Suspenso' }
 async function request<T>(path: string, method = 'GET', body?: object): Promise<T> {
-  const response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${savedToken() || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  let response: Response
+  try { response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${savedToken() || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(90_000) }) }
+  catch (cause) { throw new Error(cause instanceof Error && cause.name === 'TimeoutError' ? 'A API demorou para responder. Tente novamente.' : 'Não foi possível conectar à API. Verifique sua conexão e tente novamente.') }
   const data = await response.json()
   if (!response.ok) { const error = data as { message?: string | string[] }; throw new Error(Array.isArray(error.message) ? error.message.join(' · ') : error.message || 'Não foi possível concluir a operação.') }
   return data as T
@@ -21,10 +23,16 @@ async function request<T>(path: string, method = 'GET', body?: object): Promise<
 function fromListing(item: Listing): Form { return { kind: item.kind, title: item.title, brand: item.brand, description: item.description, price: String(item.priceCents / 100), shipping: String(item.shippingCents / 100), stock: String(item.stock), condition: item.condition, serialNumber: item.serialNumber || '', invoiceKey: item.invoiceKey || '', hasPapers: item.hasPapers, originalityDeclared: item.originalityDeclared, category: item.watchSpec?.category || '', movement: item.watchSpec?.movement || '', caseMaterial: item.watchSpec?.caseMaterial || '', strap: item.watchSpec?.strap || '', dial: item.watchSpec?.dial || '', diameterMm: String(item.watchSpec?.diameterMm || ''), glass: item.watchSpec?.glass || '', waterResistance: item.watchSpec?.waterResistance || '', highlights: item.watchSpec?.highlights.join(', ') || '', material: item.strapSpec?.material || '', widthMm: String(item.strapSpec?.widthMm || ''), color: item.strapSpec?.color || '', finish: item.strapSpec?.finish || '' } }
 function cents(value: string) { const number = Number(value.replace(',', '.')); if (!Number.isFinite(number)) throw new Error('Informe um valor válido.'); return Math.round(number * 100) }
 
-export default function SellerListingsManager({ contactComplete, mode, onNew }: { contactComplete: boolean; mode: 'list' | 'new'; onNew: () => void }) {
+export default function SellerListingsManager({ userId, contactComplete, mode, onNew }: { userId: string; contactComplete: boolean; mode: 'list' | 'new'; onNew: () => void }) {
+  const draftKey = `dialharbor:seller-draft:${userId}`
+  const resumeKey = `dialharbor:seller-resume:${userId}`
   const [listings, setListings] = useState<Listing[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [form, setForm] = useState<Form>(emptyForm)
+  const [form, setForm] = useState<Form>(() => {
+    if (mode !== 'new') return { ...emptyForm }
+    try { const saved = sessionStorage.getItem(draftKey); return saved ? { ...emptyForm, ...JSON.parse(saved) as Partial<Form> } : { ...emptyForm } }
+    catch { return { ...emptyForm } }
+  })
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [uploading, setUploading] = useState('')
@@ -46,7 +54,12 @@ export default function SellerListingsManager({ contactComplete, mode, onNew }: 
     if (id && !items.some(item => item.id === id)) setSelectedId(null)
     setLoading(false)
   }
-  useEffect(() => { void refresh(null).catch(cause => { setError(cause instanceof Error ? cause.message : 'Erro ao carregar anúncios.'); setLoading(false) }) }, [])
+  useEffect(() => { void request<Listing[]>('/seller/listings').then(items => {
+    setListings(items)
+    if (mode === 'new') { const id = sessionStorage.getItem(resumeKey); const item = items.find(row => row.id === id && ['DRAFT', 'REJECTED'].includes(row.status)); if (item) { setSelectedId(item.id); setForm(fromListing(item)) } else sessionStorage.removeItem(resumeKey) }
+    setLoading(false)
+  }).catch(cause => { setError(cause instanceof Error ? cause.message : 'Erro ao carregar anúncios.'); setLoading(false) }) }, [])
+  useEffect(() => { if (mode === 'new' && !selectedId && !loading) sessionStorage.setItem(draftKey, JSON.stringify(form)) }, [form, mode, selectedId, loading, draftKey])
   function choose(item: Listing) { setSelectedId(item.id); setForm(fromListing(item)); setError(''); setMessage('') }
   function field<K extends keyof Form>(key: K, value: Form[K]) { setForm(current => ({ ...current, [key]: value })) }
   function payload() {
@@ -61,7 +74,7 @@ export default function SellerListingsManager({ contactComplete, mode, onNew }: 
     try {
       const data = payload()
       const saved = selected ? await request<Listing>(`/seller/listings/${selected.id}`, 'PATCH', data) : await request<Listing>('/seller/listings', 'POST', { kind: form.kind, ...data })
-      await refresh(saved.id); setSelectedId(saved.id); setForm(fromListing(saved)); setMessage('Rascunho salvo. Agora envie as fotos e solicite a análise.')
+      await refresh(saved.id); setSelectedId(saved.id); setForm(fromListing(saved)); sessionStorage.removeItem(draftKey); if (mode === 'new') sessionStorage.setItem(resumeKey, saved.id); setMessage('Rascunho salvo no sistema. Agora envie as fotos e solicite a análise.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível salvar o anúncio.') }
     finally { setBusy(false) }
   }
@@ -70,18 +83,27 @@ export default function SellerListingsManager({ contactComplete, mode, onNew }: 
     event.target.value = ''
     if (!selected || files.length === 0) return
     setError(''); setMessage(''); setBusy(true)
+    let completed = 0
     try {
+      const remaining = (purpose === 'PUBLIC' ? 8 - publicCount : 10 - proofCount)
+      if (files.length > remaining) throw new Error(`Você pode adicionar mais ${remaining} ${remaining === 1 ? 'foto' : 'fotos'} nesta categoria.`)
       for (let index = 0; index < files.length; index++) {
         const file = files[index]
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) throw new Error(`${file.name}: use JPEG, PNG ou WebP de até 5 MB.`)
-        setUploading(`Enviando ${index + 1} de ${files.length}: ${file.name}`)
+        setUploading(`Foto ${index + 1} de ${files.length}: preparando ${file.name}...`)
         const ticket = await request<{ uploadUrl: string; storageKey: string }>(`/seller/listings/${selected.id}/photos/upload-url`, 'POST', { purpose, contentType: file.type })
-        const sent = await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file })
+        setUploading(`Foto ${index + 1} de ${files.length}: enviando ${file.name}...`)
+        let sent: Response
+        try { sent = await fetch(ticket.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file, signal: AbortSignal.timeout(90_000) }) }
+        catch (cause) { throw new Error(cause instanceof Error && cause.name === 'TimeoutError' ? `${file.name}: o envio demorou demais. Tente novamente.` : `${file.name}: não foi possível enviar ao Storage. Verifique a conexão e tente novamente.`) }
         if (!sent.ok) throw new Error(`Falha ao enviar ${file.name} ao Storage (${sent.status}).`)
+        setUploading(`Foto ${index + 1} de ${files.length}: confirmando ${file.name}...`)
         await request(`/seller/listings/${selected.id}/photos`, 'POST', { storageKey: ticket.storageKey, purpose })
+        completed++
+        await refresh(selected.id)
       }
-      await refresh(selected.id); setMessage(`${files.length} ${files.length === 1 ? 'foto enviada' : 'fotos enviadas'} com sucesso.`)
-    } catch (cause) { await refresh(selected.id).catch(() => undefined); setError(cause instanceof Error ? cause.message : 'Não foi possível enviar a foto.') }
+      setMessage(`${files.length} ${files.length === 1 ? 'foto enviada' : 'fotos enviadas'} com sucesso.`)
+    } catch (cause) { await refresh(selected.id).catch(() => undefined); setError(`${cause instanceof Error ? cause.message : 'Não foi possível enviar a foto.'}${completed ? ` ${completed} ${completed === 1 ? 'foto foi salva' : 'fotos foram salvas'}; tente novamente apenas as restantes.` : ''}`) }
     finally { setUploading(''); setBusy(false) }
   }
   async function removePhoto(photo: Photo) {
@@ -94,14 +116,14 @@ export default function SellerListingsManager({ contactComplete, mode, onNew }: 
   async function submit() {
     if (!selected) return
     setBusy(true); setError(''); setMessage('')
-    try { await request(`/seller/listings/${selected.id}/submit`, 'POST'); await refresh(selected.id); setMessage('Anúncio enviado para análise da equipe DialHarbor.') }
+    try { await request(`/seller/listings/${selected.id}/submit`, 'POST'); await refresh(selected.id); sessionStorage.removeItem(resumeKey); setMessage('Anúncio enviado para análise da equipe DialHarbor.') }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível enviar para análise.') }
     finally { setBusy(false) }
   }
   async function removeListing() {
     if (!selected || !window.confirm(`Excluir o rascunho “${selected.title}”?`)) return
     setBusy(true); setError('')
-    try { await request(`/seller/listings/${selected.id}`, 'DELETE'); setSelectedId(null); setForm({ ...emptyForm }); await refresh(null); setMessage('Rascunho excluído.') }
+    try { await request(`/seller/listings/${selected.id}`, 'DELETE'); setSelectedId(null); setForm({ ...emptyForm }); sessionStorage.removeItem(resumeKey); sessionStorage.removeItem(draftKey); await refresh(null); setMessage('Rascunho excluído.') }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível excluir o anúncio.') }
     finally { setBusy(false) }
   }
