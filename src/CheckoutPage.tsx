@@ -80,11 +80,18 @@ export default function CheckoutPage({ user, initialCart, onBack, onCartRefresh 
         if (!response.ok) throw new Error('Não foi possível conferir o Pix anterior. Confira seus pedidos antes de tentar novamente.')
         if (previous.status === 'PAID') { sessionStorage.removeItem(`dialharbor:pix-session:${user.id}`); setError('O Pix anterior já foi pago. Confira o pedido em Minha conta.'); return }
         if (previous.status === 'READY' && previous.method === 'PIX') {
-          setPixSessionId(previousPixId)
           if (previous.amountCents !== cart?.totalCents) {
-            setPixNotice(`O Pix anterior é de ${brl(previous.amountCents)} e o carrinho atual é de ${brl(cart?.totalCents || 0)}. Cancele o Pix anterior antes de criar outro.`)
-          } else void loadPix(previousPixId)
-          return
+            const cancellation = await fetch(`/api/payments/sessions/${previousPixId}/pix`, { method: 'DELETE', headers: { Authorization: `Bearer ${savedToken() || ''}` } })
+            const cancellationResult = await cancellation.json()
+            if (!cancellation.ok) throw new Error(Array.isArray(cancellationResult.message) ? cancellationResult.message.join(' · ') : cancellationResult.message || 'Não foi possível cancelar o Pix anterior.')
+            sessionStorage.removeItem(`dialharbor:pix-session:${user.id}`)
+            const fresh = await cartRequest(); setCart(fresh); onCartRefresh(fresh)
+            if (fresh.totalCents !== cart?.totalCents) { setError('A sacola mudou após cancelar o Pix anterior. Confira o novo total e clique novamente.'); return }
+          } else {
+            setPixSessionId(previousPixId)
+            void loadPix(previousPixId)
+            return
+          }
         }
         sessionStorage.removeItem(`dialharbor:pix-session:${user.id}`)
       } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível conferir o Pix anterior.'); return }
