@@ -1,0 +1,43 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { ArrowLeft, CreditCard, FileText, LockKeyhole, MapPin, QrCode, ShieldCheck, Truck } from 'lucide-react'
+import { cartRequest, type Cart } from './buyerCart'
+import type { User } from './auth'
+import './checkout.css'
+
+type PaymentMethod = 'PIX' | 'CREDIT_CARD' | 'BOLETO'
+type Delivery = { recipientName: string; phone: string; zipCode: string; street: string; streetNumber: string; complement: string; district: string; city: string; state: string }
+const emptyDelivery: Delivery = { recipientName: '', phone: '', zipCode: '', street: '', streetNumber: '', complement: '', district: '', city: '', state: '' }
+const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+export default function CheckoutPage({ user, initialCart, onBack, onCartRefresh }: { user: User; initialCart: Cart | null; onBack: () => void; onCartRefresh: (cart: Cart) => void }) {
+  const storageKey = `dialharbor:checkout-delivery:${user.id}`
+  const [cart, setCart] = useState<Cart | null>(initialCart)
+  const [delivery, setDelivery] = useState<Delivery>(() => {
+    try { return { ...emptyDelivery, ...JSON.parse(sessionStorage.getItem(storageKey) || '{}') as Partial<Delivery> } }
+    catch { return { ...emptyDelivery } }
+  })
+  const [method, setMethod] = useState<PaymentMethod>('PIX')
+  const [saved, setSaved] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  useEffect(() => { let alive = true; void cartRequest().then(fresh => { if (alive) { setCart(fresh); onCartRefresh(fresh) } }).catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Não foi possível conferir a sacola.') }).finally(() => { if (alive) setLoading(false) }); return () => { alive = false } }, [])
+  const groups = cart?.groups || []
+  const count = groups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.quantity, 0), 0)
+  const subtotal = groups.reduce((sum, group) => sum + group.subtotalCents, 0)
+  const shipping = groups.reduce((sum, group) => sum + group.shippingCents, 0)
+  const unavailable = groups.some(group => group.items.some(item => !item.available))
+  function set<K extends keyof Delivery>(key: K, value: Delivery[K]) { setDelivery(current => ({ ...current, [key]: value })); setSaved(false) }
+  function saveDelivery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const cleaned = { ...delivery, phone: delivery.phone.replace(/\D/g, ''), zipCode: delivery.zipCode.replace(/\D/g, ''), state: delivery.state.trim().toUpperCase() }
+    if (!/^\d{10,11}$/.test(cleaned.phone) || !/^\d{8}$/.test(cleaned.zipCode) || !/^[A-Z]{2}$/.test(cleaned.state)) { setError('Confira telefone com DDD, CEP com 8 dígitos e UF com 2 letras.'); return }
+    sessionStorage.setItem(storageKey, JSON.stringify(cleaned))
+    setDelivery(cleaned); setSaved(true); setError('')
+  }
+  return <main className="checkout-page"><div className="checkout-wrap"><button className="checkout-back" onClick={onBack}><ArrowLeft size={16}/> Voltar à loja</button><div className="checkout-title"><span>COMPRA DIALHARBOR</span><h1>Finalização da compra</h1><p>Confira seus produtos e prepare os dados da entrega.</p></div><div className="checkout-layout"><div className="checkout-forms">
+    <section className="checkout-card checkout-intro"><ShieldCheck size={22}/><div><strong>Seu pedido ainda não será criado</strong><p>O pagamento está em preparação. Você pode preencher a entrega e escolher a forma preferida, sem cobrança ou reserva de estoque.</p></div></section>
+    {error && <p className="checkout-error" role="alert">{error}</p>}
+    <section className="checkout-card"><div className="checkout-section-title"><MapPin size={21}/><div><span>ETAPA 01</span><h2>Entrega</h2></div></div><form className="checkout-delivery" onSubmit={saveDelivery}><label className="wide">Nome de quem recebe<input required minLength={2} maxLength={120} autoComplete="name" value={delivery.recipientName} onChange={e => set('recipientName', e.target.value)}/></label><label>Telefone com DDD<input required inputMode="tel" autoComplete="tel" value={delivery.phone} onChange={e => set('phone', e.target.value)}/></label><label>CEP<input required inputMode="numeric" autoComplete="postal-code" value={delivery.zipCode} onChange={e => set('zipCode', e.target.value)}/></label><label className="wide">Rua ou avenida<input required autoComplete="address-line1" value={delivery.street} onChange={e => set('street', e.target.value)}/></label><label>Número<input required value={delivery.streetNumber} onChange={e => set('streetNumber', e.target.value)}/></label><label>Complemento<input value={delivery.complement} onChange={e => set('complement', e.target.value)}/></label><label>Bairro<input required value={delivery.district} onChange={e => set('district', e.target.value)}/></label><label>Cidade<input required autoComplete="address-level2" value={delivery.city} onChange={e => set('city', e.target.value)}/></label><label>UF<input required maxLength={2} autoComplete="address-level1" value={delivery.state} onChange={e => set('state', e.target.value)}/></label><button type="submit">{saved ? 'Dados de entrega salvos' : 'Salvar dados de entrega'}</button></form><p className="checkout-hint">Os dados ficam neste navegador durante a sessão. Serão conferidos novamente antes de criar o pedido.</p></section>
+    <section className="checkout-card"><div className="checkout-section-title"><CreditCard size={21}/><div><span>ETAPA 02</span><h2>Forma de pagamento</h2></div></div><div className="checkout-methods" role="radiogroup" aria-label="Forma de pagamento preferida">{([{ key: 'PIX', title: 'Pix', note: 'Pagamento instantâneo', icon: QrCode }, { key: 'CREDIT_CARD', title: 'Cartão de crédito', note: 'Parcelamento será informado na integração', icon: CreditCard }, { key: 'BOLETO', title: 'Boleto', note: 'Prazo e vencimento serão informados na integração', icon: FileText }] as const).map(option => <button type="button" role="radio" aria-checked={method === option.key} className={method === option.key ? 'active' : ''} key={option.key} onClick={() => setMethod(option.key)}><option.icon size={21}/><span><strong>{option.title}</strong><small>{option.note}</small></span><i aria-hidden="true"/></button>)}</div><p className="checkout-hint"><LockKeyhole size={14}/> Dados de cartão, QR Code e boleto só serão solicitados ou gerados pela integração segura de pagamento.</p></section>
+  </div><aside className="checkout-summary"><div className="checkout-card"><span className="checkout-kicker">ETAPA 03</span><h2>Resumo do pedido</h2>{loading && <p>Atualizando sacola...</p>}{!loading && count === 0 && <p>Sua sacola está vazia. Escolha um produto para continuar.</p>}{groups.map(group => <div className="checkout-group" key={group.seller.storeName}><strong>Vendido por {group.seller.storeName}</strong>{group.items.map(item => <div className="checkout-item" key={item.listingId}>{item.photos[0]?.url ? <img src={item.photos[0].url} alt=""/> : <div className="checkout-item-placeholder" aria-hidden="true">⌚</div>}<div><b>{item.title}</b><small>{item.quantity} × {brl(item.priceCents)}</small>{!item.available && <small className="checkout-unavailable">Indisponível no momento</small>}</div></div>)}</div>)}<div className="checkout-totals"><div><span>Produtos</span><strong>{brl(subtotal)}</strong></div><div><span>Frete informado pelos vendedores</span><strong>{brl(shipping)}</strong></div><div className="checkout-total"><span>Total estimado</span><strong>{brl(cart?.totalCents || 0)}</strong></div></div>{unavailable && <p className="checkout-error">Um produto da sacola ficou indisponível. Volte à loja para ajustar a quantidade.</p>}<button className="checkout-submit" disabled>Confirmar e pagar com {method === 'PIX' ? 'Pix' : method === 'BOLETO' ? 'boleto' : 'cartão'}</button><p className="checkout-disabled">Pagamento ainda indisponível. Nenhum pedido ou cobrança será criado nesta etapa.</p></div><div className="checkout-assurance"><Truck size={18}/><span>Os valores e a disponibilidade serão confirmados novamente quando o pagamento for ativado.</span></div></aside></div></div></main>
+}
