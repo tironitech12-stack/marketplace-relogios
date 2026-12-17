@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, CheckCircle2, Clock3, Store } from 'lucide-react'
+import { Boxes, CheckCircle2, ClipboardList, Clock3, LayoutDashboard, PackagePlus, Settings, Store, Truck, Wallet } from 'lucide-react'
 import { savedToken, type User } from './auth'
 import SellerListingsManager from './SellerListingsManager'
 import SellerOperations, { type SellerTab } from './SellerOperations'
@@ -42,10 +42,10 @@ export default function SellerDashboard({ user, onBack, onAccount }: { user: Use
   const complete = !!(profile?.phone && profile.zipCode && profile.street && profile.streetNumber && profile.district && profile.city && profile.state)
   const labels: Record<Profile['status'], string> = { PENDING: 'Aguardando aprovação', APPROVED: 'Loja aprovada', REJECTED: 'Revisão necessária', SUSPENDED: 'Loja suspensa' }
   const tabs: [SellerTab, string][] = [['painel','Painel'],['pedidos','Pedidos'],['produtos','Produtos'],['novo','Novo produto'],['entregas','Entregas'],['financeiro','Financeiro'],['estoque','Estoque'],['configuracoes','Configurações']]
+  const tabIcons = { painel: LayoutDashboard, pedidos: ClipboardList, produtos: Boxes, novo: PackagePlus, entregas: Truck, financeiro: Wallet, estoque: Boxes, configuracoes: Settings }
   return <main className="seller-page so-shell">
-    <aside className="so-sidebar"><div className="so-brand">DialHarbor <small>ÁREA DO VENDEDOR</small></div><div className="so-shop">{profile?.storeName || 'Minha loja'}<small>{user.name}</small></div><nav aria-label="Menu do vendedor">{(profile?.status === 'APPROVED' ? tabs : tabs.filter(([key]) => key === 'configuracoes')).map(([key,label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}</button>)}</nav><button className="so-back" onClick={onBack}>← Ver vitrine</button></aside><div className="so-main">
-    <button className="seller-back" onClick={onBack}><ArrowLeft size={16}/> Voltar à vitrine</button>
-    <div className="seller-heading"><div><span className="seller-kicker">DialHarbor / ÁREA DO VENDEDOR</span><h1>Seu espaço para vender.</h1><p>Olá, {user.name}. Acompanhe sua loja e prepare seus anúncios.</p></div><button className="seller-account" onClick={onAccount}>Minha conta</button></div>
+    <aside className="so-sidebar"><div className="so-brand">DialHarbor <small>ÁREA DO VENDEDOR</small></div><div className="so-shop">{profile?.storeName || 'Minha loja'}<small>{user.name}</small></div><nav aria-label="Menu do vendedor">{(profile?.status === 'APPROVED' ? tabs : tabs.filter(([key]) => key === 'configuracoes')).map(([key,label]) => { const Icon = tabIcons[key]; return <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}><Icon size={17}/>{label}</button> })}</nav><button className="so-back" onClick={onBack}>← Ver vitrine</button></aside><div className="so-main">
+    <div className="seller-heading"><div><span className="seller-kicker">DialHarbor / ÁREA DO VENDEDOR</span><h1>Painel da sua loja</h1><p>Olá, {user.name}. Acompanhe seus produtos, pedidos e entregas.</p></div><button className="seller-account" onClick={onAccount}>Minha conta</button></div>
     {error && <p className="seller-feedback seller-error" role="alert">{error}</p>}{message && <p className="seller-feedback" role="status">{message}</p>}
     {!profile ? <p className="seller-loading">Carregando dados da loja...</p> : <>
       <section className="seller-overview"><div className="seller-store-icon"><Store size={26}/></div><div><span>SUA LOJA</span><h2>{profile.storeName}</h2><p>{profile.description}</p></div><span className={`seller-status seller-status-${profile.status.toLowerCase()}`}>{profile.status === 'APPROVED' ? <CheckCircle2 size={16}/> : <Clock3 size={16}/>} {labels[profile.status]}</span></section>
