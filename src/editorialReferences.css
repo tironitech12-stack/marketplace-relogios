@@ -20,3 +20,6 @@
 @media(max-width:720px){.hero-watch{top:9%;left:25%;width:50%;height:48%}.hero-product-info{left:7%;right:7%;bottom:54px}.hero-product-info>div:first-child{max-width:72%}}
 
 .editorial-photo-credit,.editorial-disclaimer a{color:#ecf6e9;text-decoration:underline;text-underline-offset:2px}
+.hero .hero-watch{left:auto;right:11%;top:13%;width:clamp(180px,24vw,310px);height:clamp(260px,52vh,430px);display:flex;align-items:center;justify-content:center;filter:none}
+.hero .hero-watch .editorial-watch-photo,.hero .hero-watch .hero-listing-photo{width:100%;height:100%;max-width:310px;max-height:430px;object-fit:contain;transform:rotate(-11deg)}
+@media(max-width:720px){.hero .hero-watch{left:calc(50% - min(24vw,110px));right:auto;top:8%;width:min(48vw,220px);height:270px}.hero .hero-watch .editorial-watch-photo,.hero .hero-watch .hero-listing-photo{max-width:220px;max-height:270px}}
