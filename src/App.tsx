@@ -14,13 +14,12 @@ import AdminDashboard from './AdminConsole'
 import { clearToken, getMe, savedToken, saveToken, type User } from './auth'
 import { getListing, getListings, toStrap, toWatch } from './catalog'
 import { money, slugOf, straps, type Strap, type Watch } from './data'
+import { cartRequest, type Cart } from './buyerCart'
 import { editorialWatches } from './editorialWatches'
 import EditorialWatchImage from './EditorialWatchImage'
 import './editorialReferences.css'
 
 type Category = string
-type CartLine = { product: Watch | Strap; quantity: number; width?: number }
-const isStrap = (product: Watch | Strap): product is Strap => 'material' in product
 
 function App() {
   const storyRef = useRef<HTMLElement>(null)
@@ -40,7 +39,7 @@ function App() {
   const [cartOpen, setCartOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [user, setUser] = useState<User | null>(null)
-  const [cart, setCart] = useState<Record<string, CartLine>>({})
+  const [cart, setCart] = useState<Cart | null>(null)
   const [favorites, setFavorites] = useState<(number | string)[]>([])
   const [catalogWatches, setCatalogWatches] = useState<Watch[]>([])
   const [catalogStraps, setCatalogStraps] = useState<Strap[]>([])
@@ -59,8 +58,8 @@ function App() {
   const hero = editorialWatches[heroIndex]
   const availableCategories = useMemo(() => ['Todos', ...new Set(catalogWatches.map(w => w.category))], [catalogWatches])
   const filtered = useMemo(() => catalogWatches.filter(w => (category === 'Todos' || w.category === category) && `${w.name} ${w.collection} ${w.category}`.toLowerCase().includes(query.toLowerCase())), [catalogWatches, category, query])
-  const cartCount = Object.values(cart).reduce((sum, line) => sum + line.quantity, 0)
-  const cartTotal = Object.values(cart).reduce((sum, line) => sum + line.product.price * line.quantity, 0)
+  const cartCount = cart?.groups.reduce((sum, group) => sum + group.items.reduce((n, item) => n + item.quantity, 0), 0) ?? 0
+  const cartTotal = (cart?.totalCents ?? 0) / 100
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(''), 2800); return () => window.clearTimeout(t) }, [toast])
   useEffect(() => { const token = savedToken(); if (!token) return; getMe(token).then(setUser).catch(() => { clearToken(); setUser(null) }) }, [])
   useEffect(() => { if (!intro) return; const t = window.setTimeout(() => setIntro(false), 2800); return () => window.clearTimeout(t) }, [intro])
@@ -69,8 +68,16 @@ function App() {
   useEffect(() => { const controller = new AbortController(); setCatalogLoading(true); setCatalogError(''); Promise.all([getListings('WATCH', controller.signal), getListings('STRAP', controller.signal)]).then(([watchListings, strapListings]) => { setCatalogWatches(watchListings.map(toWatch)); setCatalogStraps(strapListings.map(toStrap)) }).catch(error => { if (error.name !== 'AbortError') setCatalogError(error.message) }).finally(() => { if (!controller.signal.aborted) setCatalogLoading(false) }); return () => controller.abort() }, [reloadCatalog])
   useEffect(() => { if (!productId && !strapId) { setDetail(null); setDetailError(''); return } const controller = new AbortController(); setDetail(null); setDetailLoading(true); setDetailError(''); getListing(productId || strapId!, controller.signal).then(listing => { if (listing.kind !== (productId ? 'WATCH' : 'STRAP')) throw new Error('Anúncio não encontrado.'); setDetail(productId ? toWatch(listing) : toStrap(listing)) }).catch(error => { if (error.name !== 'AbortError') setDetailError(error.message) }).finally(() => { if (!controller.signal.aborted) setDetailLoading(false) }); return () => controller.abort() }, [productId, strapId, reloadCatalog])
   useEffect(() => { document.title = detail ? `${detail.name} | DialHarbor` : productId ? 'Relógio | DialHarbor' : strapId ? 'Pulseira | DialHarbor' : strapsListing ? 'Pulseiras | DialHarbor' : 'DialHarbor — O tempo em sua melhor forma' }, [detail, productId, strapId, strapsListing])
-  const add = (product: Watch | Strap, quantity = 1, width?: number) => { const key = isStrap(product) ? `strap-${product.id}-${width ?? product.widths[0]}` : `watch-${product.id}`; setCart(prev => ({ ...prev, [key]: { product, width, quantity: (prev[key]?.quantity ?? 0) + quantity } })); setToast(`${product.name} adicionado à sacola`) }
-  const changeQty = (key: string, change: number) => setCart(prev => { const next = { ...prev }; const quantity = (next[key]?.quantity ?? 0) + change; if (quantity <= 0) delete next[key]; else next[key] = { ...next[key], quantity }; return next })
+  const add = async (product: Watch | Strap, quantity = 1, _width?: number) => {
+    if (user?.role !== 'CUSTOMER') { setToast('Entre como comprador para adicionar à sacola.'); setAccountOpen(true); return }
+    try { setCart(await cartRequest('/cart/items', 'POST', { listingId: product.id, quantity })); setToast(`${product.name} adicionado à sacola`) }
+    catch (cause) { setToast(cause instanceof Error ? cause.message : 'Não foi possível adicionar o produto.') }
+  }
+  const changeQty = async (listingId: string, quantity: number) => {
+    try { setCart(await cartRequest(`/cart/items/${listingId}`, quantity <= 0 ? 'DELETE' : 'PATCH', quantity <= 0 ? undefined : { quantity })) }
+    catch (cause) { setToast(cause instanceof Error ? cause.message : 'Não foi possível atualizar a sacola.') }
+  }
+  useEffect(() => { if (user?.role !== 'CUSTOMER') { setCart(null); return } void cartRequest().then(setCart).catch(() => setCart(null)) }, [user])
   const toggleFavorite = (id: string | number) => setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
   const openProduct = (watch: Watch) => { const next = `/relogios/${watch.slug || slugOf(watch)}`; window.history.pushState({}, '', next); setPath(next); setStrapsListing(false); window.scrollTo(0, 0) }
   const goStraps = () => { setMenuOpen(false); setSearchOpen(false); window.history.pushState({}, '', '/pulseiras'); setPath('/pulseiras'); setStrapsListing(true); window.scrollTo(0, 0) }
@@ -97,7 +104,7 @@ function App() {
       <section className="closing"><div><p className="eyebrow"><span className="eyebrow-line"/> Seu tempo é agora</p><h2>Alguns instantes<br/>merecem ser <em>eternos.</em></h2><button className="button button-light" onClick={() => scrollTo('colecao')}>Encontre o seu DialHarbor <ArrowRight size={18}/></button></div><img className="closing-image" src={editorialWatches[0].imageUrl} alt="Longines Conquest, referência L3.830.4.02.9" loading="lazy" /></section>
     </>}</main>}<footer className="footer"><div className="footer-top"><div><strong>DialHarbor<span>✦</span></strong><p>O tempo em sua melhor forma.</p></div><div><h4>Explore</h4><button onClick={() => scrollTo('colecao')}>Relógios</button><button onClick={goStraps}>Pulseiras</button><button onClick={() => scrollTo('editorial')}>Em movimento</button><button onClick={() => scrollTo('manifesto')}>Nossa essência</button><button onClick={() => scrollTo('experiencia')}>Experiência</button></div><div><h4>Contato</h4><span>Atendimento em breve</span><span>Brasil</span></div><div className="footer-note">O tempo passa.<br/><em>O estilo permanece.</em></div></div><div className="footer-bottom"><span>© 2026 DialHarbor. Todos os direitos reservados.</span><span>Feito para quem vive cada segundo.</span></div></footer>
     <AnimatePresence>{menuOpen && <><motion.div className="overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={() => setMenuOpen(false)}/><motion.aside className="mobile-drawer" initial={{x:'-100%'}} animate={{x:0}} exit={{x:'-100%'}}><div className="drawer-head"><strong>DialHarbor✦</strong><button aria-label="Fechar menu" onClick={() => setMenuOpen(false)}><X/></button></div><button onClick={() => scrollTo('colecao')}>Relógios <ArrowRight/></button><button onClick={goStraps}>Pulseiras <ArrowRight/></button><button onClick={() => scrollTo('editorial')}>Em movimento <ArrowRight/></button><button onClick={() => scrollTo('manifesto')}>Nossa essência <ArrowRight/></button><button onClick={() => scrollTo('experiencia')}>Experiência DialHarbor <ArrowRight/></button></motion.aside></>}</AnimatePresence>
-    <AnimatePresence>{cartOpen && <><motion.div className="overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={() => setCartOpen(false)}/><motion.aside className="cart-drawer" initial={{x:'100%'}} animate={{x:0}} exit={{x:'100%'}} transition={{type:'tween',duration:.3}}><div className="drawer-head"><div><span>SUA SELEÇÃO</span><h2>Sacola <sup>{cartCount}</sup></h2></div><button aria-label="Fechar sacola" onClick={() => setCartOpen(false)}><X/></button></div><div className="cart-items">{cartCount === 0 ? <div className="cart-empty"><ShoppingBag size={38}/><h3>Sua sacola está vazia</h3><p>Uma grande história começa com a peça certa.</p><button className="button button-dark" onClick={() => {setCartOpen(false);scrollTo('colecao')}}>Explorar coleção <ArrowRight size={17}/></button></div> : Object.entries(cart).map(([key, line]) => <div className="cart-item" key={key}><div className={`cart-art ${isStrap(line.product) ? `strap-art-${line.product.tone}` : `art-${line.product.tone}`}`}><CatalogMedia product={line.product}/></div><div><span>{line.product.collection}{line.width ? ` · ${line.width} mm` : ""}</span><h3>{line.product.name}</h3><strong>{money(line.product.price)}</strong><div className="qty"><button aria-label={`Diminuir quantidade de ${line.product.name}`} onClick={() => changeQty(key,-1)}><Minus size={14}/></button><span>{line.quantity}</span><button aria-label={`Aumentar quantidade de ${line.product.name}`} onClick={() => changeQty(key,1)}><Plus size={14}/></button></div></div></div>)}</div>{cartCount > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p>Frete calculado na finalização da compra.</p><button className="button button-dark" onClick={() => setToast('Checkout disponível após a integração com os serviços de pedidos e pagamento.')}>Finalizar compra <ArrowRight size={18}/></button></div>}</motion.aside></>}</AnimatePresence>
+    <AnimatePresence>{cartOpen && <><motion.div className="overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={() => setCartOpen(false)}/><motion.aside className="cart-drawer" initial={{x:'100%'}} animate={{x:0}} exit={{x:'100%'}} transition={{type:'tween',duration:.3}}><div className="drawer-head"><div><span>SUA SELEÇÃO</span><h2>Sacola <sup>{cartCount}</sup></h2></div><button aria-label="Fechar sacola" onClick={() => setCartOpen(false)}><X/></button></div><div className="cart-items">{cartCount === 0 ? <div className="cart-empty"><ShoppingBag size={38}/><h3>Sua sacola está vazia</h3><p>Uma grande história começa com a peça certa.</p><button className="button button-dark" onClick={() => {setCartOpen(false);scrollTo('colecao')}}>Explorar coleção <ArrowRight size={17}/></button></div> : cart!.groups.flatMap(group => group.items.map(item => <div className="cart-item" key={item.listingId}><div className="cart-art">{item.photos[0]?.url && <img src={item.photos[0].url} alt={item.title}/>}</div><div><span>Vendido por {group.seller.storeName}</span><h3>{item.title}</h3><strong>{money(item.priceCents / 100)}</strong><div className="qty"><button aria-label={`Diminuir quantidade de ${item.title}`} onClick={() => void changeQty(item.listingId,item.quantity-1)}><Minus size={14}/></button><span>{item.quantity}</span><button aria-label={`Aumentar quantidade de ${item.title}`} onClick={() => void changeQty(item.listingId,item.quantity+1)}><Plus size={14}/></button></div>{!item.available && <small>Indisponível no momento</small>}</div></div>))}</div>{cartCount > 0 && <div className="cart-footer"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p>Frete calculado na finalização da compra.</p><button className="button button-dark" onClick={() => setToast('Checkout disponível após a integração com os serviços de pedidos e pagamento.')}>Finalizar compra <ArrowRight size={18}/></button></div>}</motion.aside></>}</AnimatePresence>
     <AnimatePresence>{toast && <motion.div className="toast" initial={{opacity:0,y:20}} animate={{opacity:1,y:0}} exit={{opacity:0,y:20}}><Check size={17}/>{toast}</motion.div>}</AnimatePresence>
     {accountOpen && <AuthPanel
       user={user}
