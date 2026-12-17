@@ -181,3 +181,4 @@
 .ac-work{background:transparent}
 .ac-card{background:#f4f7f2;border-color:#bfcec0}
 .ac-top{background:#eff4efeb}
+.ac-product-cell{display:flex;align-items:center;gap:12px;min-width:220px}.ac-product-cell img,.ac-product-placeholder{width:54px;height:54px;flex:none;border-radius:8px;border:1px solid #d7e2d8;background:#e9f0e9;object-fit:contain}.ac-product-placeholder{display:grid;place-items:center;font-size:23px;color:#63866d}.ac-product-cell>span:last-child{font-weight:650;line-height:1.35}
