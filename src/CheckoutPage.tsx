@@ -104,7 +104,11 @@ export default function CheckoutPage({ user, initialCart, onBack, onCartRefresh 
     try {
       const response = await fetch('/api/payments/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${savedToken() || ''}` }, body: JSON.stringify({ ...delivery, document: payerDocument, method, requestKey }) })
       const data = await response.json()
-      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' · ') : data.message || 'Não foi possível criar a cobrança.')
+      if (!response.ok) {
+        const message = Array.isArray(data.message) ? data.message.join(' · ') : data.message || 'Não foi possível criar a cobrança.'
+        if (message.startsWith('Asaas recusou')) sessionStorage.removeItem(requestKeyName)
+        throw new Error(message)
+      }
       if (!/^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(data.invoiceUrl || '')) throw new Error('O Asaas não retornou uma página segura de pagamento.')
       sessionStorage.removeItem(requestKeyName)
       if (method === 'PIX') { setPixSessionId(data.paymentSessionId); sessionStorage.setItem(`dialharbor:pix-session:${user.id}`, data.paymentSessionId); setPix(null); setSubmitting(false); void loadPix(data.paymentSessionId) }
