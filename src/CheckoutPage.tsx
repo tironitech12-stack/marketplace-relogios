@@ -106,7 +106,7 @@ export default function CheckoutPage({ user, initialCart, onBack, onCartRefresh 
       const data = await response.json()
       if (!response.ok) {
         const message = Array.isArray(data.message) ? data.message.join(' · ') : data.message || 'Não foi possível criar a cobrança.'
-        if (message.startsWith('Asaas recusou')) sessionStorage.removeItem(requestKeyName)
+        if (message.startsWith('Asaas recusou') || data.code === 'CHECKOUT_RETRY') sessionStorage.removeItem(requestKeyName)
         throw new Error(message)
       }
       if (!/^https:\/\/([a-z0-9-]+\.)*asaas\.com\//i.test(data.invoiceUrl || '')) throw new Error('O Asaas não retornou uma página segura de pagamento.')
