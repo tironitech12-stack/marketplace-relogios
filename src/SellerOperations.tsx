@@ -1,0 +1,62 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { savedToken } from './auth'
+import './seller-operations.css'
+
+export type SellerTab = 'painel' | 'pedidos' | 'produtos' | 'novo' | 'entregas' | 'financeiro' | 'estoque' | 'configuracoes'
+type Listing = { id: string; title: string; status: string; stock: number; priceCents: number }
+type Order = { id: string; status: string; createdAt: string; paidAt: string | null; totalCents: number; subtotalCents: number; discountCents: number; commissionCents: number; sellerNetCents: number; trackingCode: string | null; recipientName?: string; street?: string; streetNumber?: string; city?: string; state?: string; items: { title: string; quantity: number }[] }
+const base = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api'
+const money = (value: number) => (value / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const paid = (order: Order) => ['PAID', 'SHIPPED', 'DELIVERED'].includes(order.status)
+const status: Record<string, string> = { PENDING_PAYMENT: 'Aguardando pagamento', PAID: 'Pago · enviar', SHIPPED: 'Enviado', DELIVERED: 'Entregue', CANCELLED: 'Cancelado' }
+
+async function request<T>(path: string, method = 'GET', body?: object): Promise<T> {
+  const response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${savedToken() || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  const data = await response.json()
+  if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' · ') : data.message || 'Não foi possível carregar os dados.')
+  return data as T
+}
+
+export default function SellerOperations({ tab }: { tab: SellerTab }) {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [listings, setListings] = useState<Listing[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function load() {
+    setLoading(true); setError('')
+    try { const [o, l] = await Promise.all([request<Order[]>('/seller/orders'), request<Listing[]>('/seller/listings')]); setOrders(o); setListings(l) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível carregar o painel.') }
+    finally { setLoading(false) }
+  }
+  useEffect(() => { void load() }, [])
+  const settled = orders.filter(paid)
+  const revenue = settled.reduce((sum, order) => sum + order.subtotalCents - order.discountCents, 0)
+  const net = settled.reduce((sum, order) => sum + order.sellerNetCents, 0)
+  const active = listings.filter(listing => listing.status === 'ACTIVE')
+  const lowStock = active.filter(listing => listing.stock <= 2)
+  const months = useMemo(() => Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - 5 + index)
+    return { key: `${date.getFullYear()}-${date.getMonth()}`, label: date.toLocaleDateString('pt-BR', { month: 'short' }), value: settled.filter(order => { const d = new Date(order.paidAt || order.createdAt); return d.getFullYear() === date.getFullYear() && d.getMonth() === date.getMonth() }).reduce((sum, order) => sum + order.subtotalCents - order.discountCents, 0) }
+  }), [orders])
+  const max = Math.max(1, ...months.map(month => month.value))
+  async function ship(event: FormEvent<HTMLFormElement>, id: string) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const trackingCode = String(fields.get('trackingCode') || '').trim()
+    const invoiceKey = String(fields.get('invoiceKey') || '').trim()
+    setBusy(true); setError(''); setNotice('')
+    try { await request(`/seller/orders/${id}/ship`, 'POST', { trackingCode, ...(invoiceKey ? { invoiceKey } : {}) }); setNotice('Envio registrado.'); await load() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível registrar o envio.') }
+    finally { setBusy(false) }
+  }
+  if (loading) return <div className="so-state" role="status">Carregando dados da loja...</div>
+  return <div className="so-content"><div className="so-title"><div><span>VISÃO DA LOJA</span><h2>{({ painel: 'Painel', pedidos: 'Pedidos', produtos: 'Produtos', novo: 'Novo produto', entregas: 'Entregas', financeiro: 'Financeiro', estoque: 'Estoque', configuracoes: 'Configurações' } as Record<SellerTab, string>)[tab]}</h2><p>Dados da sua loja, atualizados a partir dos anúncios e pedidos.</p></div><button onClick={() => void load()}>Atualizar</button></div>
+    {error && <p className="so-error" role="alert">{error}</p>}{notice && <p className="so-notice" role="status">{notice}</p>}
+    {tab === 'painel' && <><div className="so-metrics"><div><span>Vendas registradas</span><strong>{money(revenue)}</strong><small>Pedidos com pagamento registrado</small></div><div><span>Pedidos</span><strong>{orders.length}</strong><small>{orders.filter(order => order.status === 'PAID').length} aguardando envio</small></div><div><span>Ticket médio</span><strong>{money(settled.length ? Math.round(revenue / settled.length) : 0)}</strong><small>Pedidos pagos</small></div><div><span>Produtos ativos</span><strong>{active.length}</strong><small>{listings.filter(item => item.status === 'IN_REVIEW').length} em análise</small></div><div><span>Estoque baixo</span><strong>{lowStock.length}</strong><small>Até 2 unidades</small></div><div><span>Valor líquido estimado</span><strong>{money(net)}</strong><small>Antes de taxas externas e repasse</small></div></div><div className="so-charts"><section><h3>Vendas por mês</h3><p>Últimos seis meses com pagamento registrado</p><div className="so-bars" role="img" aria-label={months.map(month => `${month.label}: ${money(month.value)}`).join(', ')}>{months.map((month, i) => <div key={month.key}><i style={{ height: `${Math.max(3, month.value / max * 100)}%`, background: ['#4a9d88','#5e9ce0','#a275e0','#e5a75f','#62b4c6','#81a365'][i] }}/><small>{month.label}</small></div>)}</div></section><section><h3>Status dos pedidos</h3><p>Distribuição atual</p><div className="so-status-chart">{Object.entries(status).map(([key, label]) => { const count = orders.filter(order => order.status === key).length; return <div key={key}><span>{label}</span><b>{count}</b><i style={{ width: `${orders.length ? Math.max(3, count / orders.length * 100) : 0}%` }}/></div> })}</div></section></div><div className="so-alert"><strong>Precisam de atenção</strong><p>{orders.filter(order => order.status === 'PAID').length} pedidos pagos aguardando envio · {lowStock.length} produtos com estoque baixo.</p></div></>}
+    {(tab === 'pedidos' || tab === 'entregas') && <div className="so-list">{orders.filter(order => tab === 'pedidos' || ['PAID','SHIPPED','DELIVERED'].includes(order.status)).map(order => <article key={order.id}><header><div><small>PEDIDO {order.id.slice(0, 8)} · {new Date(order.createdAt).toLocaleDateString('pt-BR')}</small><h3>{order.items.map(item => `${item.title} × ${item.quantity}`).join(', ')}</h3></div><span>{status[order.status] || order.status}</span></header><p>Total: {money(order.totalCents)} · Líquido estimado: {money(order.sellerNetCents)}</p>{order.recipientName && <p>Destinatário: {order.recipientName} · {order.street}, {order.streetNumber} · {order.city}/{order.state}</p>}{order.trackingCode && <p>Rastreio: {order.trackingCode}</p>}{order.status === 'PAID' && <form onSubmit={event => void ship(event, order.id)}><input required minLength={4} name="trackingCode" placeholder="Código de rastreio" aria-label="Código de rastreio"/><input name="invoiceKey" placeholder="Chave NF-e da venda, se aplicável" aria-label="Chave NF-e da venda"/><button disabled={busy}>Registrar envio</button></form>}</article>)}{orders.length === 0 && <p>Ainda não há pedidos.</p>}</div>}
+    {tab === 'financeiro' && <><div className="so-metrics"><div><span>Vendas registradas</span><strong>{money(revenue)}</strong></div><div><span>Comissões</span><strong>{money(settled.reduce((sum, order) => sum + order.commissionCents, 0))}</strong></div><div><span>Valor líquido estimado</span><strong>{money(net)}</strong></div></div><p>Estes valores consideram pedidos pagos, enviados e entregues. O repasse ainda depende da integração financeira.</p></>}
+    {tab === 'estoque' && <div className="so-list">{listings.map(item => <article key={item.id}><header><h3>{item.title}</h3><span>{item.status}</span></header><p>{item.stock} unidades · {money(item.priceCents)}</p></article>)}{listings.length === 0 && <p>Não há produtos cadastrados.</p>}</div>}
+  </div>
+}

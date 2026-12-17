@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, CheckCircle2, Clock3, Store } from 'lucide-react'
 import { savedToken, type User } from './auth'
 import SellerListingsManager from './SellerListingsManager'
+import SellerOperations, { type SellerTab } from './SellerOperations'
 import './seller.css'
 
 type Profile = { storeName: string; document: string; description: string; status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED'; rejectionReason: string | null; phone: string | null; zipCode: string | null; street: string | null; streetNumber: string | null; complement: string | null; district: string | null; city: string | null; state: string | null }
@@ -22,6 +23,7 @@ export default function SellerDashboard({ user, onBack, onAccount }: { user: Use
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [tab, setTab] = useState<SellerTab>('painel')
   useEffect(() => {
     sellerRequest<Profile>('/sellers/me').then(async p => {
       setProfile(p)
@@ -39,17 +41,21 @@ export default function SellerDashboard({ user, onBack, onAccount }: { user: Use
   }
   const complete = !!(profile?.phone && profile.zipCode && profile.street && profile.streetNumber && profile.district && profile.city && profile.state)
   const labels: Record<Profile['status'], string> = { PENDING: 'Aguardando aprovação', APPROVED: 'Loja aprovada', REJECTED: 'Revisão necessária', SUSPENDED: 'Loja suspensa' }
-  return <main className="seller-page">
+  const tabs: [SellerTab, string][] = [['painel','Painel'],['pedidos','Pedidos'],['produtos','Produtos'],['novo','Novo produto'],['entregas','Entregas'],['financeiro','Financeiro'],['estoque','Estoque'],['configuracoes','Configurações']]
+  return <main className="seller-page so-shell">
+    <aside className="so-sidebar"><div className="so-brand">DialHarbor <small>ÁREA DO VENDEDOR</small></div><div className="so-shop">{profile?.storeName || 'Minha loja'}<small>{user.name}</small></div><nav aria-label="Menu do vendedor">{(profile?.status === 'APPROVED' ? tabs : tabs.filter(([key]) => key === 'configuracoes')).map(([key,label]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{label}</button>)}</nav><button className="so-back" onClick={onBack}>← Ver vitrine</button></aside><div className="so-main">
     <button className="seller-back" onClick={onBack}><ArrowLeft size={16}/> Voltar à vitrine</button>
     <div className="seller-heading"><div><span className="seller-kicker">DialHarbor / ÁREA DO VENDEDOR</span><h1>Seu espaço para vender.</h1><p>Olá, {user.name}. Acompanhe sua loja e prepare seus anúncios.</p></div><button className="seller-account" onClick={onAccount}>Minha conta</button></div>
     {error && <p className="seller-feedback seller-error" role="alert">{error}</p>}{message && <p className="seller-feedback" role="status">{message}</p>}
     {!profile ? <p className="seller-loading">Carregando dados da loja...</p> : <>
       <section className="seller-overview"><div className="seller-store-icon"><Store size={26}/></div><div><span>SUA LOJA</span><h2>{profile.storeName}</h2><p>{profile.description}</p></div><span className={`seller-status seller-status-${profile.status.toLowerCase()}`}>{profile.status === 'APPROVED' ? <CheckCircle2 size={16}/> : <Clock3 size={16}/>} {labels[profile.status]}</span></section>
       {profile.rejectionReason && <p className="seller-feedback seller-error">Motivo da revisão: {profile.rejectionReason}</p>}
-      <div className="seller-grid"><section className="seller-card"><span className="seller-kicker">PRÓXIMOS PASSOS</span><h2>Prepare sua loja</h2><ol><li className="done">Conta de vendedor criada</li><li className={complete ? 'done' : ''}>Preencher contato e endereço da loja</li><li className={profile.status === 'APPROVED' ? 'done' : ''}>Aguardar aprovação da equipe DialHarbor</li><li>Criar anúncio e enviar fotos para análise</li></ol><p>{profile.status === 'APPROVED' ? 'Sua loja pode publicar anúncios após a análise de cada produto.' : 'A equipe DialHarbor precisa aprovar sua loja antes da criação de anúncios.'}</p></section>
+      {profile.status === 'APPROVED' && !['produtos','novo','configuracoes'].includes(tab) && <SellerOperations tab={tab} />}
+      {tab === 'configuracoes' && <><div className="seller-grid"><section className="seller-card"><span className="seller-kicker">PRÓXIMOS PASSOS</span><h2>Prepare sua loja</h2><ol><li className="done">Conta de vendedor criada</li><li className={complete ? 'done' : ''}>Preencher contato e endereço da loja</li><li className={profile.status === 'APPROVED' ? 'done' : ''}>Aguardar aprovação da equipe DialHarbor</li><li>Criar anúncio e enviar fotos para análise</li></ol><p>{profile.status === 'APPROVED' ? 'Sua loja pode publicar anúncios após a análise de cada produto.' : 'A equipe DialHarbor precisa aprovar sua loja antes da criação de anúncios.'}</p></section>
       <section className="seller-card"><span className="seller-kicker">IDENTIFICAÇÃO</span><h2>Dados da loja</h2><p>Documento cadastrado: {profile.document}</p><p>O contato completo é necessário para enviar anúncios à análise.</p></section></div>
       <section className="seller-card seller-contact"><span className="seller-kicker">CONTATO DA LOJA</span><h2>Telefone e endereço</h2><form onSubmit={saveContact} key={profile.storeName}><label>Telefone com DDD<input name="phone" defaultValue={profile.phone || ''} required inputMode="tel"/></label><label>CEP<input name="zipCode" defaultValue={profile.zipCode || ''} required inputMode="numeric"/></label><label className="wide">Rua / Avenida<input name="street" defaultValue={profile.street || ''} required/></label><label>Número<input name="streetNumber" defaultValue={profile.streetNumber || ''} required/></label><label>Complemento<input name="complement" defaultValue={profile.complement || ''}/></label><label>Bairro<input name="district" defaultValue={profile.district || ''} required/></label><label>Cidade<input name="city" defaultValue={profile.city || ''} required/></label><label>UF<input name="state" defaultValue={profile.state || ''} required maxLength={2}/></label><button className="seller-save" disabled={saving}>{saving ? 'Salvando...' : 'Salvar dados da loja'}</button></form></section>
-      {profile.status === 'APPROVED' ? <SellerListingsManager contactComplete={complete} /> : <section className="seller-card seller-listings"><span className="seller-kicker">CATÁLOGO</span><h2>Meus anúncios</h2><p>{profile.status === 'SUSPENDED' ? 'Sua loja está suspensa. Os anúncios ficam indisponíveis até a reativação.' : 'Os anúncios ficarão disponíveis quando sua loja for aprovada.'}</p></section>}
+      </>}
+      {profile.status === 'APPROVED' && (tab === 'produtos' || tab === 'novo') ? <SellerListingsManager contactComplete={complete} /> : profile.status !== 'APPROVED' && <section className="seller-card seller-listings"><span className="seller-kicker">CATÁLOGO</span><h2>Meus anúncios</h2><p>{profile.status === 'SUSPENDED' ? 'Sua loja está suspensa. Os anúncios ficam indisponíveis até a reativação.' : 'Os anúncios ficarão disponíveis quando sua loja for aprovada.'}</p></section>}
     </>}
-  </main>
+  </div></main>
 }
