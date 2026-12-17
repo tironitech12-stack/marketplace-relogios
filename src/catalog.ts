@@ -47,7 +47,7 @@ const photoUrls = (listing: Listing) => listing.photos.filter(photo => !!photo.u
 export function toWatch(listing: Listing): Watch {
   const spec = listing.watch
   return {
-    id: listing.id, slug: listing.slug, name: listing.title, collection: listing.seller.storeName,
+    id: listing.id, slug: listing.slug, name: listing.title, brand: listing.brand, collection: listing.seller.storeName,
     category: spec?.category || 'Outros', price: listing.priceCents / 100,
     tone: 'black', accent: '#bdb09a', description: listing.description,
     photos: photoUrls(listing), stock: listing.stock, condition: listing.condition,

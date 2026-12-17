@@ -23,3 +23,8 @@
 .hero .hero-watch{left:auto;right:11%;top:13%;width:clamp(180px,24vw,310px);height:clamp(260px,52vh,430px);display:flex;align-items:center;justify-content:center;filter:none}
 .hero .hero-watch .editorial-watch-photo,.hero .hero-watch .hero-listing-photo{width:100%;height:100%;max-width:310px;max-height:430px;object-fit:contain;transform:rotate(-11deg)}
 @media(max-width:720px){.hero .hero-watch{left:calc(50% - min(24vw,110px));right:auto;top:8%;width:min(48vw,220px);height:270px}.hero .hero-watch .editorial-watch-photo,.hero .hero-watch .hero-listing-photo{max-width:220px;max-height:270px}}
+.catalog-selectors{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:0 0 28px;padding:20px;background:#edf1ea;border:1px solid #d8e2d5;border-radius:12px}
+.catalog-selectors label{display:flex;flex-direction:column;gap:7px;min-width:180px;flex:1;color:#365444;font-size:12px;font-weight:700}
+.catalog-selectors select{height:42px;padding:0 12px;border:1px solid #c5d3c3;border-radius:7px;background:#fff;color:#233b2d;font:inherit}
+.catalog-selectors button{height:42px;padding:0 17px;border:1px solid #b8cab9;border-radius:7px;background:#fff;color:#2f5139;font-size:12px;font-weight:700}
+.catalog-selectors button:hover{background:#dfe9dc}

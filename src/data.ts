@@ -1,5 +1,5 @@
 export type WatchDetail = { story: string; movement: string; caseMaterial: string; strap: string; dial: string; diameter: string; glass: string; waterResistance: string; highlights: string[] }
-export type Watch = { id: number | string; slug?: string; name: string; collection: string; category: string; design?: 'diver' | 'chrono' | 'field' | 'gmt'; price: number; tone: string; accent: string; description: string; photos?: string[]; stock?: number; condition?: 'NEW' | 'USED'; shipping?: number; verifiedOriginal?: boolean; details?: WatchDetail }
+export type Watch = { id: number | string; slug?: string; name: string; brand?: string; collection: string; category: string; design?: 'diver' | 'chrono' | 'field' | 'gmt'; price: number; tone: string; accent: string; description: string; photos?: string[]; stock?: number; condition?: 'NEW' | 'USED'; shipping?: number; verifiedOriginal?: boolean; details?: WatchDetail }
 export const watches: Watch[] = [
   { id: 1, name: 'Orion Obsidian', collection: 'Coleção Nocturne', category: 'Clássicos', price: 4290, tone: 'black', accent: '#bdb09a', description: 'Precisão e presença em cada detalhe.' },
   { id: 2, name: 'Verde Intenso', collection: 'Coleção Origin', category: 'Minimalistas', price: 3690, tone: 'green', accent: '#607668', description: 'Um clássico contemporâneo de personalidade rara.' },
