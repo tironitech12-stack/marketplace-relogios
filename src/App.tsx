@@ -17,7 +17,6 @@ import { money, slugOf, straps, type Strap, type Watch } from './data'
 import { cartRequest, type Cart } from './buyerCart'
 import { editorialWatches } from './editorialWatches'
 import EditorialWatchImage from './EditorialWatchImage'
-import './editorialReferences.css'
 
 type Category = string
 
