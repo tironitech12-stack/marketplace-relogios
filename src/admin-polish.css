@@ -177,7 +177,7 @@
   .ac-shell *, .ac-shell *::before, .ac-shell *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 .ac-brand{font-size:20px;letter-spacing:.08em}
-.ac-shell{background:radial-gradient(circle at 75% 5%,#dce9df 0,transparent 34%),#e9efe9}
+.ac-shell{background:radial-gradient(circle at 75% 5%,#c6d8cb 0,transparent 38%),#d4dfd5}
 .ac-work{background:transparent}
-.ac-card{background:#f9fbf8}
+.ac-card{background:#f4f7f2;border-color:#bfcec0}
 .ac-top{background:#eff4efeb}
