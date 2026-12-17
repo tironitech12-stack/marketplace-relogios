@@ -103,8 +103,15 @@ export default function CheckoutPage({ user, initialCart, onBack, onCartRefresh 
     sessionStorage.setItem(requestKeyName, requestKey)
     setSubmitting(true); setError('')
     try {
-      const response = await fetch('/api/payments/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${savedToken() || ''}` }, body: JSON.stringify({ ...delivery, document: payerDocument, method, requestKey }) })
-      const data = await response.json()
+      const sendCheckout = (key: string) => fetch('/api/payments/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${savedToken() || ''}` }, body: JSON.stringify({ ...delivery, document: payerDocument, method, requestKey: key }) })
+      let response = await sendCheckout(requestKey)
+      let data = await response.json()
+      if (!response.ok && data.code === 'CHECKOUT_RETRY') {
+        const freshKey = crypto.randomUUID()
+        sessionStorage.setItem(requestKeyName, freshKey)
+        response = await sendCheckout(freshKey)
+        data = await response.json()
+      }
       if (!response.ok) {
         const message = Array.isArray(data.message) ? data.message.join(' · ') : data.message || 'Não foi possível criar a cobrança.'
         if (message.startsWith('Asaas recusou') || data.code === 'CHECKOUT_RETRY' || data.code === 'ACTIVE_PIX') sessionStorage.removeItem(requestKeyName)
