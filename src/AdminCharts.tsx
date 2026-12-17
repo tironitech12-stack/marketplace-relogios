@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import './admin-charts.css'
 
-type Order = { id: string; status: string; totalCents: number; paidAt: string | null }
+type Order = { id: string; status: string; returnRequest?: { status: string } | null; totalCents: number; paidAt: string | null }
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const categories = [
   { status: 'PENDING_PAYMENT', label: 'Aguardando', color: '#e9ad52' },
@@ -16,7 +16,7 @@ export default function AdminCharts({ orders }: { orders: Order[] }) {
     const now = new Date()
     return Array.from({ length: 6 }, (_, index) => {
       const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5 + index, 1))
-      const value = orders.filter(order => order.paidAt && ['PAID', 'SHIPPED', 'DELIVERED'].includes(order.status) && new Date(order.paidAt).getUTCFullYear() === date.getUTCFullYear() && new Date(order.paidAt).getUTCMonth() === date.getUTCMonth()).reduce((sum, order) => sum + order.totalCents, 0)
+      const value = orders.filter(order => order.paidAt && order.returnRequest?.status !== 'REFUNDED' && ['PAID', 'SHIPPED', 'DELIVERED'].includes(order.status) && new Date(order.paidAt).getUTCFullYear() === date.getUTCFullYear() && new Date(order.paidAt).getUTCMonth() === date.getUTCMonth()).reduce((sum, order) => sum + order.totalCents, 0)
       return { label: date.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'UTC' }).replace('.', ''), value }
     })
   }, [orders])

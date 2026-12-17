@@ -17,7 +17,7 @@ export type Listing = {
   watch: null | { category: string; movement: string; caseMaterial: string; strap: string; dial: string; diameterMm: number; glass: string; waterResistance: string; highlights: string[] }
   strap: null | { material: string; widthMm: number; color: string; finish: string }
   photos: { url: string | null; position: number }[]
-  seller: { storeName: string; document: string; phone: string | null; address: { city: string; state: string } | null }
+  seller: { id: string; storeName: string; document: string; phone: string | null; address: { city: string; state: string } | null }
 }
 
 type ListingPage = { items: Listing[]; total: number; page: number; pageSize: number }
@@ -47,7 +47,7 @@ const photoUrls = (listing: Listing) => listing.photos.filter(photo => !!photo.u
 export function toWatch(listing: Listing): Watch {
   const spec = listing.watch
   return {
-    id: listing.id, slug: listing.slug, name: listing.title, brand: listing.brand, collection: listing.seller.storeName,
+    id: listing.id, slug: listing.slug, name: listing.title, brand: listing.brand, collection: listing.seller.storeName, sellerId: listing.seller.id,
     category: spec?.category || 'Outros', price: listing.priceCents / 100,
     tone: 'black', accent: '#bdb09a', description: listing.description,
     photos: photoUrls(listing), stock: listing.stock, condition: listing.condition,

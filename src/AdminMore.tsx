@@ -6,11 +6,11 @@ import './admin-more.css'
 export type MoreTab = 'allProducts' | 'catalog' | 'coupons' | 'deliveries' | 'reports' | 'finance' | 'integrations'
 type Product = { id: string; title: string; kind: 'WATCH' | 'STRAP'; status: string; priceCents: number; stock: number; seller: { storeName: string } }
 type Coupon = { id: string; code: string; percentOff: number; expiresAt: string; maxUses: number; usedCount: number; active: boolean }
-type Order = { id: string; createdAt: string; paidAt: string | null; shippedAt: string | null; deliveredAt: string | null; trackingCode: string | null; status: string; totalCents: number; commissionCents: number; sellerNetCents: number; seller: { storeName: string }; buyer: { name: string } }
+type Order = { id: string; createdAt: string; paidAt: string | null; shippedAt: string | null; deliveredAt: string | null; trackingCode: string | null; status: string; returnRequest?: { status: string } | null; totalCents: number; commissionCents: number; sellerNetCents: number; seller: { storeName: string }; buyer: { name: string } }
 type Integration = { database: { configured: boolean }; storage: { configured: boolean; publicBucket: string; proofBucket: string }; payments: { provider: string; enabled: boolean }; commissionBps: number }
 const base = import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL || '/api'
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const paid = (order: Order) => ['PAID', 'SHIPPED', 'DELIVERED'].includes(order.status) && !!order.paidAt
+const paid = (order: Order) => ['PAID', 'SHIPPED', 'DELIVERED'].includes(order.status) && !!order.paidAt && order.returnRequest?.status !== 'REFUNDED'
 
 async function api<T>(path: string, method = 'GET', body?: object): Promise<T> {
   const response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${savedToken() || ''}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })

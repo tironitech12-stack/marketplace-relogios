@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { login, register, type AuthResult, type RegisterInput, type User } from './auth'
 import './auth.css'
 
-export default function AuthPanel({ user, onClose, onAuthenticated, onLogout }: { user: User | null; onClose: () => void; onAuthenticated: (result: AuthResult) => void; onLogout: () => void }) {
+export default function AuthPanel({ user, onClose, onAuthenticated, onLogout, onOrders }: { user: User | null; onClose: () => void; onAuthenticated: (result: AuthResult) => void; onLogout: () => void; onOrders: () => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [role, setRole] = useState<'CUSTOMER' | 'SELLER'>('CUSTOMER')
   const [busy, setBusy] = useState(false)
@@ -30,7 +30,7 @@ export default function AuthPanel({ user, onClose, onAuthenticated, onLogout }: 
   return <div className="auth-overlay" onMouseDown={onClose}><section className="auth-panel" role="dialog" aria-modal="true" aria-label="Conta DialHarbor" onMouseDown={event => event.stopPropagation()}>
     <button className="auth-close" onClick={onClose} aria-label="Fechar"><X size={21}/></button>
     <span className="auth-eyebrow">DialHarbor ✦ SUA CONTA</span>
-    {user ? <><h2>Olá, {user.name}.</h2><p>{user.email}</p>{user.role === 'SELLER' && <p>Sua loja precisa de aprovação antes de publicar anúncios.</p>}<button className="auth-submit" onClick={onLogout}>Sair da conta</button></> : <>
+    {user ? <><h2>Olá, {user.name}.</h2><p>{user.email}</p>{user.role === 'SELLER' && <p>Sua loja precisa de aprovação antes de publicar anúncios.</p>}{user.role === 'CUSTOMER' && <button className="auth-submit" onClick={onOrders}>Meus pedidos e avaliações</button>}<button className="auth-submit" onClick={onLogout}>Sair da conta</button></> : <>
       <h2>{mode === 'login' ? 'Bem-vindo de volta.' : 'Comece por aqui.'}</h2>
       <div className="auth-tabs"><button aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setError('') }}>Entrar</button><button aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError('') }}>Criar conta</button></div>
       <form onSubmit={submit}>
