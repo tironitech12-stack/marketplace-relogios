@@ -4,6 +4,8 @@ import { savedToken } from './auth'
 type Destination = { id: string; sellerId: string; version: number; kind: 'PIX' | 'BANK'; holderName: string; holderDocument: string; pixKeyType: string | null; pixKey: string | null; bankCode: string | null; agency: string | null; account: string | null; accountDigit: string | null; accountType: string | null; status: string; reviewNote: string | null; seller?: { storeName: string; document: string; status: string } }
 type FinanceOrder = { orderId: string; storeName: string; totalCents: number; commissionCents: number; sellerNetCents: number; payoutReleaseAt: string | null; payoutState: string; destination: Destination | null; payout: { amountCents: number; transferReference: string; recordedAt: string; receiptUrl: string | null; destinationSnapshot: { holderName?: string; holderDocument?: string } | null } | null }
 type Reconciliation = FinanceOrder & { asaasStatus: string | null; paymentReceived: boolean; eligible: boolean }
+type StatementRow = { orderId: string; storeName: string; receivedCents: number; feeCents: number; payoutCents: number; resultCents: number; issue: string | null }
+type StatementReport = { checkedAt: string; from: string | null; summary: { receivedCents: number; feeCents: number; payoutCents: number; resultCents: number; complete: boolean }; orders: StatementRow[] }
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const labels: Record<string, string> = { RECORDED: 'Repasse registrado', PAYOUT_EXCEPTION: 'Revisar repasse', BLOCKED_RETURN: 'Devolução em análise', AWAITING_DELIVERY: 'Aguardando entrega', ON_HOLD: 'Prazo de segurança', PAYMENT_REVIEW: 'Pagamento em revisão', DESTINATION_REVIEW: 'Destino de recebimento pendente', READY_FOR_RECONCILIATION: 'Conferir no Asaas' }
 const destinationLabel = (item: Destination) => item.kind === 'PIX' ? `Pix ${item.pixKeyType}: ${item.pixKey}` : `Banco ${item.bankCode} · agência ${item.agency} · conta ${item.account}-${item.accountDigit} · ${item.accountType === 'SAVINGS' ? 'poupança' : 'corrente'}`
@@ -25,6 +27,15 @@ export default function AdminFinance({ refreshVersion }: { refreshVersion: numbe
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [statement, setStatement] = useState<StatementReport | null>(null)
+  const [statementError, setStatementError] = useState('')
+  const [statementBusy, setStatementBusy] = useState(false)
+  async function loadStatement() {
+    setStatementBusy(true); setStatementError('')
+    try { setStatement(await request<StatementReport>('/admin/finance/statement')) }
+    catch (cause) { setStatement(null); setStatementError(cause instanceof Error ? cause.message : 'Falha ao consultar o extrato.') }
+    finally { setStatementBusy(false) }
+  }
   useEffect(() => {
     let active = true
     Promise.all([request<FinanceOrder[]>('/admin/finance'), request<Destination[]>('/admin/finance/destinations')])
@@ -65,6 +76,15 @@ export default function AdminFinance({ refreshVersion }: { refreshVersion: numbe
   const ready = orders.filter(order => order.payoutState === 'READY_FOR_RECONCILIATION')
   return <div className="ac-list">
     <section className="ac-card"><h2>Conciliação e repasses</h2><p>Confira o destino do vendedor, consulte a cobrança no Asaas e transfira o valor fora da DialHarbor. Registre a referência somente após concluir a transferência.</p><div className="ac-detail"><div><small>Prontos para conferir</small><strong>{ready.length}</strong></div><div><small>Destinos pendentes</small><strong>{destinations.filter(item => item.status === 'PENDING').length}</strong></div><div><small>Repasses registrados</small><strong>{recorded.length}</strong></div><div><small>Total registrado</small><strong>{money(recorded.reduce((sum, order) => sum + (order.payout?.amountCents || 0), 0))}</strong></div></div></section>
+    <section className="ac-card"><div className="ac-rowhead"><div><h2>Extrato por pedido</h2><p>Recebimentos e tarifas identificados pelo ID da cobrança no Asaas. Repasses são os registros manuais feitos pela equipe.</p></div><div className="ac-actions" style={{ border: 0, margin: 0, padding: 0 }}><button disabled={statementBusy} onClick={() => void loadStatement()}>{statementBusy ? 'Consultando...' : statement ? 'Atualizar extrato' : 'Consultar extrato'}</button></div></div>
+      {statementError && <div className="ac-alert error" role="alert">{statementError}</div>}
+      {statement && <><p>Consulta em {new Date(statement.checkedAt).toLocaleString('pt-BR')}{statement.from ? ` · lançamentos desde ${new Date(`${statement.from}T12:00:00`).toLocaleDateString('pt-BR')}` : ''}. Resultado líquido = recebido − tarifas da cobrança − repasses registrados. Não inclui impostos, custos operacionais nem tarifas de transferências manuais.</p>
+        {!statement.summary.complete && <div className="ac-alert error" role="status">Há pedidos sem recebimento localizado ou com lançamentos que exigem revisão. O resultado abaixo é parcial.</div>}
+        <div className="ac-detail"><div><small>Valor recebido</small><strong>{money(statement.summary.receivedCents)}</strong></div><div><small>Tarifas Asaas</small><strong>{money(statement.summary.feeCents)}</strong></div><div><small>Valor repassado</small><strong>{money(statement.summary.payoutCents)}</strong></div><div><small>Resultado líquido{statement.summary.complete ? '' : ' parcial'}</small><strong>{money(statement.summary.resultCents)}</strong></div></div>
+        <div className="ac-scroll"><table><thead><tr><th>Pedido / loja</th><th>Recebido</th><th>Tarifas</th><th>Repassado</th><th>Resultado</th><th>Conciliação</th></tr></thead><tbody>{statement.orders.map(row => <tr key={row.orderId}><td>{row.orderId.slice(0, 8)} · {row.storeName}</td><td>{money(row.receivedCents)}</td><td>{money(row.feeCents)}</td><td>{money(row.payoutCents)}</td><td>{money(row.resultCents)}</td><td>{row.issue || 'Conferido'}</td></tr>)}</tbody></table></div>
+        {statement.orders.length === 0 && <p>Nenhum pedido pago para conciliar.</p>}
+      </>}
+    </section>
     {error && <div className="ac-alert error" role="alert">{error}</div>}{notice && <div className="ac-alert" role="status">{notice}</div>}
     <section className="ac-card"><h2>Destinos de recebimento</h2><p>Confira o documento, o titular e a chave Pix ou conta antes de aprovar. Qualquer alteração feita pela loja exige uma nova revisão.</p>
       {destinations.map(item => <div key={item.id} style={{ padding: '18px 0', borderTop: '1px solid #d5e3d5' }}><div className="ac-rowhead"><div><strong>{item.seller?.storeName || 'Loja'}</strong><p>Titular: {item.holderName} · Documento: {item.holderDocument}</p><p>{destinationLabel(item)}</p></div><span className="ac-status">{item.status === 'VERIFIED' ? 'Conferido' : item.status === 'REJECTED' ? 'Rejeitado' : 'Pendente'}</span></div>{item.reviewNote && <p>Nota da revisão: {item.reviewNote}</p>}{item.status === 'PENDING' && <div className="ac-actions"><button disabled={busy === item.id} onClick={() => void review(item, true)}>Conferir destino</button><button className="danger" disabled={busy === item.id} onClick={() => void review(item, false)}>Rejeitar</button></div>}</div>)}
