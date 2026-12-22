@@ -13,8 +13,8 @@ export async function postSaleRequest<T>(path: string, method = 'GET', body?: ob
   return data as T
 }
 
-export type ReturnRequest = { id: string; orderId: string; reason: 'WITHDRAWAL' | 'DEFECT' | 'OTHER'; details: string | null; status: string; adminNote: string | null; refundReference: string | null; requestedAt: string; order?: { buyer?: { name: string; email: string }; seller?: { storeName: string }; totalCents: number; items: { title: string }[]; paymentSession?: { asaasPaymentId: string | null } | null } }
+export type ReturnRequest = { id: string; orderId: string; reason: 'WITHDRAWAL' | 'DEFECT' | 'OTHER'; details: string | null; status: string; adminNote: string | null; receivedAt: string | null; receivedNote: string | null; refundReference: string | null; refundAmountCents: number | null; requestedAt: string; order?: { buyer?: { name: string; email: string }; seller?: { storeName: string }; totalCents: number; items: { title: string }[]; paymentSession?: { asaasPaymentId: string | null } | null } }
 export type SellerReview = { id: string; orderId: string; rating: number; comment: string | null; status: string; adminNote: string | null; createdAt: string; buyer?: { name: string }; seller?: { storeName: string } }
-export const returnLabels: Record<string, string> = { REQUESTED: 'Aguardando análise', APPROVED: 'Devolução aprovada', REJECTED: 'Solicitação recusada', REFUNDED: 'Estorno registrado' }
+export const returnLabels: Record<string, string> = { REQUESTED: 'Aguardando análise', APPROVED: 'Devolução aprovada', REJECTED: 'Solicitação recusada', REFUNDED: 'Estorno confirmado' }
 export const reasonLabels: Record<string, string> = { WITHDRAWAL: 'Arrependimento', DEFECT: 'Defeito', OTHER: 'Outro motivo' }
 export const reviewLabels: Record<string, string> = { PENDING: 'Aguardando moderação', PUBLISHED: 'Publicada', REJECTED: 'Não publicada' }
