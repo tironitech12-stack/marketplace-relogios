@@ -7,7 +7,7 @@ type Reconciliation = FinanceOrder & { asaasStatus: string | null; paymentReceiv
 type StatementRow = { orderId: string; storeName: string; receivedCents: number; feeCents: number; payoutCents: number; resultCents: number; issue: string | null }
 type StatementReport = { checkedAt: string; from: string | null; summary: { receivedCents: number; feeCents: number; payoutCents: number; resultCents: number; complete: boolean }; orders: StatementRow[] }
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const labels: Record<string, string> = { RECORDED: 'Repasse registrado', PAYOUT_EXCEPTION: 'Revisar repasse', BLOCKED_RETURN: 'Devolução em análise', AWAITING_DELIVERY: 'Aguardando entrega', ON_HOLD: 'Prazo de segurança', PAYMENT_REVIEW: 'Pagamento em revisão', DESTINATION_REVIEW: 'Destino de recebimento pendente', READY_FOR_RECONCILIATION: 'Conferir no Asaas' }
+const labels: Record<string, string> = { RECORDED: 'Repasse registrado', PAYOUT_EXCEPTION: 'Revisar repasse', BLOCKED_RETURN: 'Devolução em análise', BLOCKED_DELIVERY_ISSUE: 'Ocorrência de entrega aberta', AWAITING_DELIVERY: 'Aguardando entrega', ON_HOLD: 'Prazo de segurança', PAYMENT_REVIEW: 'Pagamento em revisão', DESTINATION_REVIEW: 'Destino de recebimento pendente', READY_FOR_RECONCILIATION: 'Conferir no Asaas' }
 const destinationLabel = (item: Destination) => item.kind === 'PIX' ? `Pix ${item.pixKeyType}: ${item.pixKey}` : `Banco ${item.bankCode} · agência ${item.agency} · conta ${item.account}-${item.accountDigit} · ${item.accountType === 'SAVINGS' ? 'poupança' : 'corrente'}`
 
 async function request<T>(path: string, method = 'GET', body?: object): Promise<T> {
