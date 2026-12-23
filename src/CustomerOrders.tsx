@@ -3,10 +3,11 @@ import { postSaleRequest, reasonLabels, returnLabels, reviewLabels, type ReturnR
 import './post-sale.css'
 import './delivery-progress.css'
 
-type Order = { id: string; status: string; createdAt: string; paidAt: string | null; shippedAt: string | null; deliveredAt: string | null; cancelledAt: string | null; trackingCode: string | null; trackingUpdatedAt: string | null; totalCents: number; shippingCents: number; shippingMinDays: number | null; shippingMaxDays: number | null; returnStatus: string | null; reviewStatus: string | null; seller: { storeName: string }; items: { title: string; quantity: number }[] }
+type Order = { id: string; status: string; createdAt: string; paidAt: string | null; shippedAt: string | null; deliveredAt: string | null; cancelledAt: string | null; trackingCode: string | null; trackingUpdatedAt: string | null; totalCents: number; shippingCents: number; shippingMinDays: number | null; shippingMaxDays: number | null; estimatedDelivery: { from: string; to: string } | null; returnStatus: string | null; reviewStatus: string | null; seller: { storeName: string }; items: { title: string; quantity: number }[] }
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const status: Record<string, string> = { PENDING_PAYMENT: 'Aguardando pagamento', PAID: 'Pago', SHIPPED: 'Enviado', DELIVERED: 'Entregue', CANCELLED: 'Cancelado' }
 const date = (value: string) => new Date(value).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })
 function DeliveryProgress({ order }: { order: Order }) {
   const steps = [
     { label: 'Pedido criado', at: order.createdAt },
@@ -16,8 +17,9 @@ function DeliveryProgress({ order }: { order: Order }) {
     { label: 'Recebimento confirmado', at: order.deliveredAt },
   ]
   const visibleSteps = order.status === 'CANCELLED' ? [steps[0], { label: 'Pedido cancelado', at: order.cancelledAt }] : steps
+  const overdue = order.status === 'SHIPPED' && !!order.estimatedDelivery && new Date(`${order.estimatedDelivery.to}T23:59:59-03:00`).getTime() < Date.now()
   const latest = order.status === 'CANCELLED' ? 'Pedido cancelado. Confira o motivo nos detalhes.' : order.status === 'DELIVERED' ? 'Recebimento confirmado. Você pode avaliar a loja.' : order.status === 'SHIPPED' ? 'Pedido enviado. Acompanhe o código de rastreio informado pela loja.' : order.status === 'PAID' ? 'Pagamento confirmado. A loja está preparando o envio.' : 'Aguardando confirmação do pagamento.'
-  return <section className="ps-delivery" aria-label="Acompanhamento da entrega"><h3>Acompanhamento</h3><p className="ps-delivery-current" role="status">{latest}</p><ol>{visibleSteps.map(step => <li key={step.label} className={step.at ? 'done' : ''}><span aria-hidden="true"/><div><strong>{step.label}</strong><small>{step.at ? date(step.at) : 'Aguardando'}</small></div></li>)}</ol>{order.status === 'SHIPPED' && <p>Se o pedido ainda não chegou, aguarde a entrega antes de confirmar o recebimento.</p>}{order.trackingCode && <p><strong>Código de rastreio:</strong> <code>{order.trackingCode}</code> <button type="button" className="ps-copy-tracking" onClick={() => void navigator.clipboard.writeText(order.trackingCode || '')}>Copiar</button></p>}</section>
+  return <section className="ps-delivery" aria-label="Acompanhamento da entrega"><h3>Acompanhamento</h3><p className="ps-delivery-current" role="status">{latest}</p>{order.estimatedDelivery && order.status === 'SHIPPED' && <p className={overdue ? 'ps-delivery-late' : 'ps-delivery-estimate'}><strong>{overdue ? 'Previsão ultrapassada' : 'Previsão de entrega'}:</strong> {day(order.estimatedDelivery.from)} a {day(order.estimatedDelivery.to)}. Dias úteis, sem considerar feriados. {overdue ? 'Consulte o rastreio e entre em contato com a loja se precisar.' : 'Esta é uma estimativa, não uma confirmação da transportadora.'}</p>}<ol>{visibleSteps.map(step => <li key={step.label} className={step.at ? 'done' : ''}><span aria-hidden="true"/><div><strong>{step.label}</strong><small>{step.at ? date(step.at) : 'Aguardando'}</small></div></li>)}</ol>{order.status === 'SHIPPED' && <p>Se o pedido ainda não chegou, aguarde a entrega antes de confirmar o recebimento.</p>}{order.trackingCode && <p><strong>Código de rastreio:</strong> <code>{order.trackingCode}</code> <button type="button" className="ps-copy-tracking" onClick={() => void navigator.clipboard.writeText(order.trackingCode || '')}>Copiar</button></p>}</section>
 }
 
 export default function CustomerOrders({ onBack }: { onBack: () => void }) {
